@@ -1251,7 +1251,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // ================= 설정 (이 기기에 저장) =================
 // sheetFit: 'width' 가로 꽉 차게 | 'screen' 한 화면에 다 보기 | 'zoom' 직접 크기(sheetZoom %)
 // order/hidden: 메뉴 순서·숨김, custom: 내가 추가한 항목, level: 작곡 난이도(1~3)
-const APP_VERSION='26.12.09 11:36';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
+const APP_VERSION='26.12.09 11:38';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
 try{ document.getElementById('appVer').textContent=APP_VERSION.startsWith('__')?'개발판':'v'+APP_VERSION; }catch(e){}
 const SETTINGS_KEY='gs_settings';
 const SET={sheetFit:'width',sheetZoom:100,order:[],hidden:[],custom:[],level:1};
@@ -9228,6 +9228,10 @@ html body .jkws.jkws .jkws-pt{flex-basis:100%;font-size:14px;color:#e8e2d0}
 #svWrap .svbar button{font:inherit;font-weight:800;font-size:15px;padding:6px 14px;border-radius:10px;border:2px solid #e2b55a;background:#3a3020;color:#ffe2a0;cursor:pointer}
 #svWrap .svbar b{color:#ffd98a;font-size:15px}
 html.nosv [data-svopen]{display:none!important}
+/* 12-09 지킴이님(“코드 잡는 그림이 너무 크고 한 줄에 하나씩이라 너무 길어 — 작게, 옆으로 여러 칸”): 한 줄에 여러 코드 */
+#sheetView .chordvs{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;align-items:start}
+#sheetView .chordrow{padding:8px;min-width:0}#sheetView .chordrow h4{font-size:19px;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sheetView .chordrow h4 .qlabel{font-size:12px}
+#sheetView .chordrow .vs{gap:4px;flex-wrap:nowrap}#sheetView .chordrow .v{flex:1 1 0;min-width:0;padding:3px 2px}#sheetView .chordrow .v svg{width:100%;max-width:92px;height:auto}#sheetView .chordrow .v small{font-size:10.5px;line-height:1.2}
 #accLive{position:fixed;left:50%;transform:translateX(-50%);top:6px;z-index:4000;display:flex;gap:8px;align-items:stretch;width:min(760px,calc(100vw - 12px));max-height:19vh;padding:6px 8px;background:rgba(30,24,17,.96);border:2px solid #d4af37;border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,.55);pointer-events:none;box-sizing:border-box}#accLive[hidden]{display:none}
 #accLive .alf{flex:0 0 30%;min-width:0;display:flex}#accLive .alt{flex:1 1 0;min-width:0;display:flex;gap:6px;align-items:center}#accLive svg{width:100%;height:100%;max-height:calc(19vh - 16px);display:block;min-width:0}
 #accLive .aln{font-size:15px;font-weight:800;color:#ffe9a8;padding:6px}
@@ -9633,5 +9637,5 @@ nav button[data-tab="hear"]:not(.on){background:linear-gradient(180deg,#2fb39a,#
 </style><!--/JKLUX-->
 <script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><!--지킴이 로고(12-06): 노트북에만 있는 파일 — 휴대폰에선 그냥 안 보임--></body>
 </html>
-<!--JKV1 v=20261209113624-->
+<!--JKV1 v=20261209113908-->
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
