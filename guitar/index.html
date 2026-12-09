@@ -1251,7 +1251,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // ================= 설정 (이 기기에 저장) =================
 // sheetFit: 'width' 가로 꽉 차게 | 'screen' 한 화면에 다 보기 | 'zoom' 직접 크기(sheetZoom %)
 // order/hidden: 메뉴 순서·숨김, custom: 내가 추가한 항목, level: 작곡 난이도(1~3)
-const APP_VERSION='26.12.09 11:29';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
+const APP_VERSION='26.12.09 11:36';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
 try{ document.getElementById('appVer').textContent=APP_VERSION.startsWith('__')?'개발판':'v'+APP_VERSION; }catch(e){}
 const SETTINGS_KEY='gs_settings';
 const SET={sheetFit:'width',sheetZoom:100,order:[],hidden:[],custom:[],level:1};
@@ -3423,7 +3423,7 @@ function renderMel(){
       <div class="mft mftp">빠르기 <b id="melFloatV">${T}</b><small class="mfn0">정상 속도 ${T0}</small></div>
       <div class="mfr mfstep"><button type="button" class="mfb" data-mf="slow" data-st="10">−10</button><button type="button" class="mfb mf1" data-mf="slow" data-st="1">−1 느리게</button><button type="button" class="mfb mf1" data-mf="fast" data-st="1">빠르게 +1</button><button type="button" class="mfb" data-mf="fast" data-st="10">+10</button></div>
       <button type="button" class="mfb" data-mf="tpnorm">↺ 정상 속도 ${T0}으로</button>
-      ${Store.canWrite?'<button type="button" class="mfb" data-mf="edit">✏ 멈추고 이 음 고치기</button>':''}<button type="button" class="mfm" data-mf="acc"><span>🪕</span>반주 보기 (기타로 치는 법)</button><button type="button" class="mfm ${SET.melFollow!==false?'on':''}" data-mf="follow"><span>📍</span>${SET.melFollow!==false?'화면 따라가기 켬':'화면 따라가기 끔'}</button>${mkCan()&&CUR&&!CUR.carry?(x=>`<button type="button" class="mfm ${x?'on':''}" data-mf="fold"><span>📲</span>${x?'폴드로 옮기기에 담김':'폴드로 옮기기에 담기'}</button>`)((SET.foldPick||[]).includes(CUR.id)):''}</div>`;
+      ${Store.canWrite?'<button type="button" class="mfb" data-mf="edit">✏ 멈추고 이 음 고치기</button>':''}<button type="button" class="mfm" data-mf="acc"><span>🪕</span>반주 보기 (기타로 치는 법)</button><button type="button" class="mfm ${SET.accLive!==false?'on':''}" data-mf="alive"><span>🎼</span>${SET.accLive!==false?'반주 타브·지판 보기 켬':'반주 타브·지판 보기 끔'}</button><button type="button" class="mfm ${SET.melFollow!==false?'on':''}" data-mf="follow"><span>📍</span>${SET.melFollow!==false?'화면 따라가기 켬':'화면 따라가기 끔'}</button>${mkCan()&&CUR&&!CUR.carry?(x=>`<button type="button" class="mfm ${x?'on':''}" data-mf="fold"><span>📲</span>${x?'폴드로 옮기기에 담김':'폴드로 옮기기에 담기'}</button>`)((SET.foldPick||[]).includes(CUR.id)):''}</div>`;
   $('#melTempo').oninput=e=>{ $('#melTempoV').textContent=e.target.value; const v=$('#melFloatV'); if(v) v.textContent=e.target.value; };
   setTimeout(melFloatFit,0);
 }
@@ -3685,6 +3685,7 @@ function playMelody(mel,bpm,from){ from=Math.max(0,Math.min((mel||[]).length-1,f
     if(AP){ while(kp<AP.length&&AP[kp].t<lim){ accPlay(AP[kp],abus,spb); kp++; } }
     else { while(true){ const tt=t0+pb*spb+ka*sd; if(tt>=lim||tt>=end-1e-6) break; if(tt>=tS-1e-6){ const cn=chordAtT(tt), c=cn&&chordFr(cn); if(c) playSlot(Pt.slots[((ka%n)+n)%n],c.fr,tt,abus); } ka++; } }
     if(km<mel.length||(OB&&ko<OB.mel.length)||(AP?kp<AP.length:t0+pb*spb+ka*sd<end)) timers.push(setTimeout(sched,80)); };
+  try{ window.MEL_VIS={sess,AP,T0:t0+pbB*spb,B:BT,spb,chordAtT,OB,obS,end:Math.max(end,obEnd)}; alStart(); }catch(e){}   /* 12-09 반주 타브·지판 불빛(그림만 — 위에서 계산한 것을 보여 주기만 함) */
   sched();
   const chips=[...document.querySelectorAll('#vwMel .mn')]; let last=-1;
   const tick=()=>{ if(sess!==SESSION) return;   // 멈추면 주황 동그라미는 그 자리에 남김(그 음을 바로 고칠 수 있게)
@@ -3801,6 +3802,43 @@ function accBar(g,lv,B,cAt,cN,k,rnd){ const E=[], add=(b,n,v,dur,o)=>{ if(b<B-1e
     else { add(B-1,R(B-1),0.6,1,{bs:1}); const run=accUp(c,accTones(c,lv,jz),accBass(c.r)+12,6).slice(0,4); if(cN&&lv>=4){ const to=accBass(cN.r)+24; run[3]=run[2]<to?to-1:to+1; } run.forEach((m,i)=>add(B-1+i*0.25,m,0.42+i*0.07,0.5)); } }
   return E; }
 /* 🪕 12-07 지킴이님(“반주를 기타로 어떻게 친 건지 보여 줘 — 옵션에 ‘반주 보기’”): 지금 고른 반주(장르·수준)를 이 노래 코드 네 마디로 만들어 기타 타브(줄·프렛 숫자)로 그림. 실제 연주는 마디마다 조금씩 꾸밈이 달라질 수 있음 */
+/* ===== 12-09 지킴이님(“반주만 들으면 무슨 음을 치는지 몰라 — 반주 칠 때 어떻게 쳐지는지 보여 줘”, ① 타브 + ② 지판 불빛):
+   연주하는 동안 화면 아래에 지금 마디의 반주 타브(지금 치는 칸 노랗게)·오블리가토 타브(청록)·지판 그림(왼손 자리 + 지금 튕기는 줄 불빛). 소리는 playMelody가 계산한 그대로 — 여기는 그림만 ===== */
+const AL={k:null,ch:null,sig:'',ei:-2,oi:-2,raf:0,A:[],O:[]};
+function alPos(fr,notes){ const used={}; return notes.map(n=>{ let s=-1; if(fr) for(let i=0;i<6;i++) if(!used[i]&&fr[i]>=0&&TUNING[i]+fr[i]===n){ s=i; break; } if(s<0){ let best=99; for(let i=0;i<6;i++){ const d=n-TUNING[i]; if(!used[i]&&d>=0&&d<=14&&d<best){ best=d; s=i; } } } if(s<0) return null; used[s]=1; return {s,f:n-TUNING[s]}; }).filter(Boolean); }
+function alTab(evs,B,tag,cls){ const W=380,H=98,x0=34,xw=W-x0-12,ys=r=>14+r*12; let g=`<text x="2" y="${ys(2)+10}" font-size="17">${tag}</text>`;
+  for(let r=0;r<6;r++) g+=`<line x1="${x0-9}" y1="${ys(r)}" x2="${W-4}" y2="${ys(r)}" stroke="#8c7a55" stroke-width="1"/>`;
+  for(let b=0;b<B;b++){ const x=x0+b/B*xw; g+=`<line x1="${x-8}" y1="${ys(0)}" x2="${x-8}" y2="${ys(5)}" stroke="#5d4a2c" stroke-width="${b?1:2}"/><text x="${x}" y="${H-2}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffd77a">${b+1}</text>`; }
+  evs.forEach((e,i)=>{ const x=x0+Math.max(0,Math.min(B-0.05,e.b))/B*xw; let c=''; e.pos.forEach(p=>{ const y=ys(5-p.s); c+=`<rect class="alr" x="${x-6.5}" y="${y-6.5}" width="13" height="12.5" rx="3"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="800">${e.mu&&e.sc?'×':p.f}</text>`; });
+    if(e.st&&e.pos.length>=3) c+=`<text class="ala" x="${x}" y="9" text-anchor="middle" font-size="12" font-weight="900">${e.st>0?'↓':'↑'}</text>`; g+=`<g class="alc ${cls}" data-i="${i}">${c}</g>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}</svg>`; }
+function alFret(nm,fr){ const W=220,H=98,nx=40,fw=34,ys=r=>16+r*13; const ps=(fr||[]).filter(f=>f>0), mx=ps.length?Math.max(...ps):0, base=mx>5?Math.min(...ps):1; let g='';
+  g+=`<rect x="${nx}" y="${ys(0)-5}" width="${fw*5}" height="${13*5+10}" rx="4" fill="#3b2a17"/>`;
+  for(let f=0;f<=5;f++) g+=`<line x1="${nx+f*fw}" y1="${ys(0)-5}" x2="${nx+f*fw}" y2="${ys(5)+5}" stroke="${f===0&&base===1?'#f4ead0':'#b9a06a'}" stroke-width="${f===0&&base===1?5:2}"/>`;
+  for(let r=0;r<6;r++){ const s=5-r; g+=`<line class="als" data-s="${s}" x1="${nx}" y1="${ys(r)}" x2="${W-4}" y2="${ys(r)}" stroke="#cfc4a6" stroke-width="${1+ (5-s)*0.35}"/>`;
+    const f=fr?fr[s]:-1; if(f>0) g+=`<circle cx="${nx+(f-base+0.5)*fw}" cy="${ys(r)}" r="6" fill="#ffe9a8" stroke="#2a1d00" stroke-width="1.5"/>`; else g+=`<text x="${nx-12}" y="${ys(r)+4}" text-anchor="middle" font-size="12" font-weight="900" fill="${f===0?'#9fe0c8':'#c98c7a'}">${f===0?'○':'×'}</text>`;
+    g+=`<circle class="alp" data-s="${s}" cx="${W-12}" cy="${ys(r)}" r="5"/>`; }
+  if(base>1) g+=`<text x="${nx+fw*0.5}" y="${H-1}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffd77a">${base}프렛</text>`;
+  g+=`<text x="2" y="14" font-size="15" font-weight="900" fill="#ffe9a8">${esc(nm||'')}</text><text x="2" y="${H-2}" font-size="10" fill="#bdb5a3">굵은 줄↓</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}</svg>`; }
+function alHide(){ const b=document.getElementById('accLive'); if(b) b.hidden=true; AL.k=null; AL.sig=''; }
+function alStart(){ cancelAnimationFrame(AL.raf); AL.k=null; AL.sig=''; AL.raf=requestAnimationFrame(alTick); }
+function alTick(){ const V=window.MEL_VIS; if(!V||V.sess!==SESSION||SET.accLive===false){ alHide(); return; }
+  const now=AC.currentTime; if(now>V.end+0.3){ alHide(); return; }
+  const G=melGain(MEL_MODE), showA=G.a>0, showO=G.o>0&&!!V.OB; if(!showA&&!showO){ alHide(); AL.raf=requestAnimationFrame(alTick); return; }
+  let box=document.getElementById('accLive'); if(!box){ box=document.createElement('div'); box.id='accLive'; box.innerHTML='<div class="alf" id="alF"></div><div class="alt" id="alT"></div>'; document.body.appendChild(box); }
+  const len=V.B*V.spb, k=Math.floor((now-V.T0)/len+1e-6), bs=V.T0+k*len, ch=V.chordAtT(now)||'', sig=k+'|'+ch+'|'+(showA?1:0)+(showO?1:0);
+  if(sig!==AL.sig){ AL.sig=sig; AL.ei=-2; AL.oi=-2; const f=ch&&chordFr(ch), fr=f?f.fr:null;
+    AL.A=showA&&V.AP?V.AP.filter(e=>e.t>=bs-0.03&&e.t<bs+len-0.03&&e.n&&e.n.length).map(e=>({t:e.t,b:(e.t-bs)/V.spb,pos:alPos(fr,e.n),st:e.st,mu:e.mu,sc:e.sc})):[];
+    AL.O=[]; if(showO){ V.OB.mel.forEach((x,i)=>{ const t=V.obS[i]; if(x.m!=null&&t>=bs-0.03&&t<bs+len-0.03) AL.O.push({t,b:(t-bs)/V.spb,pos:alPos(null,[x.m])}); }); }
+    document.getElementById('alF').innerHTML=alFret(ch,fr);
+    document.getElementById('alT').innerHTML=(showA?(V.AP?alTab(AL.A,V.B,'🪕','a'):'<div class="aln">🪕 주법 카드 반주 — 왼쪽 코드 모양으로 잡고 카드 그림대로 쳐요</div>'):'')+(showO?alTab(AL.O,V.B,'🎻','o'):''); }
+  box.hidden=false;
+  let ei=-1; for(let i=0;i<AL.A.length&&AL.A[i].t<=now+0.02;i++) ei=i; let oi=-1; for(let i=0;i<AL.O.length&&AL.O[i].t<=now+0.02;i++) oi=i;
+  if(ei!==AL.ei||oi!==AL.oi){ AL.ei=ei; AL.oi=oi; box.querySelectorAll('.alc.a').forEach(g=>g.classList.toggle('on',+g.dataset.i===ei)); box.querySelectorAll('.alc.o').forEach(g=>g.classList.toggle('on',+g.dataset.i===oi));
+    const sa={}, so={}; if(ei>=0) AL.A[ei].pos.forEach(p=>sa[p.s]=1); if(oi>=0) AL.O[oi].pos.forEach(p=>so[p.s]=1);
+    box.querySelectorAll('.als,.alp').forEach(el=>{ const s=+el.dataset.s; el.classList.toggle('on',!!sa[s]); el.classList.toggle('on2',!sa[s]&&!!so[s]); }); }
+  AL.raf=requestAnimationFrame(alTick); }
 function accViewData(){ const s=CUR, g=accGenre(), lv=accLevel(), B=(s&&+s.meter)||4; let pr=[]; try{ pr=[...new Set(((s&&sheetMelody(s))||[]).map(n=>n.c).filter(Boolean))].filter(c=>chordFr(c)&&accCh(c)).slice(0,4); }catch(e){} if(!pr.length) pr=['C','G','Am','F']; while(pr.length<4) pr=pr.concat(pr); pr=pr.slice(0,4);
   const rnd=accRng('view|'+g+'|'+lv); return {g,lv,B,bars:pr.map((nm,k)=>({nm,ev:accBar(g,lv,B,()=>accCh(nm),accCh(pr[(k+1)%4]),k,rnd)}))}; }
 function accViewTab(nm,ev,B){ const W=330,H=124,x0=16,xw=W-x0-10,ys=r=>24+r*13, f=chordFr(nm), fr=f?f.fr:null; let g='';
@@ -4045,7 +4083,7 @@ $('#sheetView').addEventListener('click',async e=>{
       if(a==='play'){ melFixClose(); playMelody(sheetMelody(CUR),+tp.value,MEL_AT>0&&MEL_AT<sheetMelody(CUR).length-1&&window.MEL_RESUME?MEL_AT:0); window.MEL_RESUME=false; } else if(a==='stop'){ stopAll(); window.MEL_RESUME=MEL_AT>0; } else if(a==='restart'){ melFixClose(); window.MEL_RESUME=false; MEL_AT=0; playMelody(sheetMelody(CUR),+tp.value,0); }
       else if(a==='edit'){ const ml=sheetMelody(CUR)||[]; let k=MEL_AT>=0?MEL_AT:0; while(k>0&&ml[k]&&(ml[k].m==null||ml[k].t)) k--; melFixOpen(k); }  /* 쉼표에서 멈췄으면 방금 들은 음 */
       else if(a==='next') melStep(1); else if(a==='prev') melStep(-1); else if(a==='first') melStep(0);
-      else if(a==='more'){ SET.melFloatOpen=!SET.melFloatOpen; saveSettings(); renderMel(); } else if(a==='follow'){ SET.melFollow=SET.melFollow===false; saveSettings(); mf.classList.toggle('on',SET.melFollow!==false); mf.lastChild.textContent=SET.melFollow!==false?'화면 따라가기 켬':'화면 따라가기 끔'; }
+      else if(a==='more'){ SET.melFloatOpen=!SET.melFloatOpen; saveSettings(); renderMel(); } else if(a==='alive'){ SET.accLive=SET.accLive===false; saveSettings(); mf.classList.toggle('on',SET.accLive!==false); mf.lastChild.textContent=SET.accLive!==false?'반주 타브·지판 보기 켬':'반주 타브·지판 보기 끔'; alStart(); } else if(a==='follow'){ SET.melFollow=SET.melFollow===false; saveSettings(); mf.classList.toggle('on',SET.melFollow!==false); mf.lastChild.textContent=SET.melFollow!==false?'화면 따라가기 켬':'화면 따라가기 끔'; }
       else if(a==='fold'){ if(CUR) mkFoldToggle(CUR.id,mf); }
       else if(a==='slow'||a==='fast'||a==='tpnorm'){ const T0=CUR.tempo||90, stp=+mf.dataset.st||1, v=a==='tpnorm'?T0:Math.max(40,Math.min(160,+tp.value+(a==='fast'?stp:-stp))); tp.value=v; tp.oninput({target:tp});
         try{ SET.melTp=SET.melTp||{}; if(v===T0) delete SET.melTp[CUR.id]; else SET.melTp[CUR.id]=v; saveSettings(); }catch(e){}   /* 12-07 지킴이님: 1씩 조절 · 곡마다 맞춘 빠르기 기억 · 정상 속도 표시 */
@@ -9190,6 +9228,12 @@ html body .jkws.jkws .jkws-pt{flex-basis:100%;font-size:14px;color:#e8e2d0}
 #svWrap .svbar button{font:inherit;font-weight:800;font-size:15px;padding:6px 14px;border-radius:10px;border:2px solid #e2b55a;background:#3a3020;color:#ffe2a0;cursor:pointer}
 #svWrap .svbar b{color:#ffd98a;font-size:15px}
 html.nosv [data-svopen]{display:none!important}
+#accLive{position:fixed;left:50%;transform:translateX(-50%);top:6px;z-index:4000;display:flex;gap:8px;align-items:stretch;width:min(760px,calc(100vw - 12px));max-height:19vh;padding:6px 8px;background:rgba(30,24,17,.96);border:2px solid #d4af37;border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,.55);pointer-events:none;box-sizing:border-box}#accLive[hidden]{display:none}
+#accLive .alf{flex:0 0 30%;min-width:0;display:flex}#accLive .alt{flex:1 1 0;min-width:0;display:flex;gap:6px;align-items:center}#accLive svg{width:100%;height:100%;max-height:calc(19vh - 16px);display:block;min-width:0}
+#accLive .aln{font-size:15px;font-weight:800;color:#ffe9a8;padding:6px}
+.alc .alr{fill:#1b150d}.alc text{fill:#fff3d6}.alc .ala{fill:#e8b25c}.alc.a.on .alr{fill:#ffd24a}.alc.a.on text{fill:#2a1d00}.alc.o.on .alr{fill:#5fd3c0}.alc.o.on text{fill:#06241f}
+.als.on{stroke:#ffd24a!important;stroke-width:4!important}.als.on2{stroke:#5fd3c0!important;stroke-width:4!important}.alp{fill:transparent}.alp.on{fill:#ffd24a}.alp.on2{fill:#5fd3c0}
+@media (max-width:520px){#accLive{max-height:24vh}#accLive .alf{flex-basis:36%}#accLive .alt{flex-direction:column;gap:2px}#accLive svg{max-height:calc(12vh - 8px)}}
 .btn.svopen{background:linear-gradient(135deg,#ffd76a,#e2a53a)!important;color:#2a1a00!important;border:2px solid #fff3c4!important;font-weight:900!important;font-size:18px!important;padding:10px 20px!important;border-radius:14px!important;box-shadow:0 0 12px rgba(255,210,90,.55)!important}
 </style>
 <script>
@@ -9589,5 +9633,5 @@ nav button[data-tab="hear"]:not(.on){background:linear-gradient(180deg,#2fb39a,#
 </style><!--/JKLUX-->
 <script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><!--지킴이 로고(12-06): 노트북에만 있는 파일 — 휴대폰에선 그냥 안 보임--></body>
 </html>
-<!--JKV1 v=20261209113000-->
+<!--JKV1 v=20261209113624-->
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
