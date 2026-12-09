@@ -1251,7 +1251,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // ================= 설정 (이 기기에 저장) =================
 // sheetFit: 'width' 가로 꽉 차게 | 'screen' 한 화면에 다 보기 | 'zoom' 직접 크기(sheetZoom %)
 // order/hidden: 메뉴 순서·숨김, custom: 내가 추가한 항목, level: 작곡 난이도(1~3)
-const APP_VERSION='26.12.09 11:51';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
+const APP_VERSION='26.12.09 11:53';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
 try{ document.getElementById('appVer').textContent=APP_VERSION.startsWith('__')?'개발판':'v'+APP_VERSION; }catch(e){}
 const SETTINGS_KEY='gs_settings';
 const SET={sheetFit:'width',sheetZoom:100,order:[],hidden:[],custom:[],level:1};
@@ -3822,6 +3822,7 @@ function alFret(nm,fr){ const W=220,H=98,nx=40,fw=34,ys=r=>16+r*13; const ps=(fr
   g+=`<text x="2" y="14" font-size="15" font-weight="900" fill="#ffe9a8">${esc(nm||'')}</text><text x="2" y="${H-2}" font-size="10" fill="#bdb5a3">굵은 줄↓</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}</svg>`; }
 function alHide(){ const b=document.getElementById('accLive'); if(b) b.hidden=true; AL.k=null; AL.sig=''; }
+{ let _cid=null; setInterval(()=>{ try{ const id=CUR&&CUR.id; if(id!==_cid){ if(_cid!==null&&window.MEL_VIS&&window.MEL_VIS.sess===SESSION&&document.getElementById('accLive')&&!document.getElementById('accLive').hidden){ stopAll(); alHide(); } _cid=id; } }catch(e){} },700); }
 function alStart(){ cancelAnimationFrame(AL.raf); AL.k=null; AL.sig=''; AL.raf=requestAnimationFrame(alTick); }
 /* 12-09 지킴이님(“처음부터 끝까지 코드가 A — 이런 건 하지 마”, “악보를 가려 — 작게, 옮길 수 있게”): 악보에서 읽은 코드가 3가지 미만이면(코드를 못 읽은 악보) 아예 안 보여 줌 · 작게 · 끌어서 옮김 · ✕로 끔 */
 (()=>{ let dr=null; document.addEventListener('pointerdown',e=>{ const b=e.target.closest&&e.target.closest('#accLive'); if(!b) return; if(e.target.closest('.alx')){ SET.accLive=false; try{ saveSettings(); }catch(_){} alHide(); const m=document.querySelector('[data-mf="alive"]'); if(m){ m.classList.remove('on'); m.lastChild.textContent='반주 타브·지판 보기 끔'; } e.preventDefault(); return; }
@@ -8526,7 +8527,7 @@ function gvFitH(){ const el=document.getElementById('gvWrap'), b=document.getEle
 function gvNext(d){ const n=(CUR&&CUR.pages||[]).length, step=gvTwo()?2:1, j=GV.pg+d*step;
   if(j<0){ const {L,k}=vwSongPos(); if(k>0){ gvSong(-1,true); } return; }
   if(j>=n){ gvSong(1); return; } GV.pg=j; gvDraw(); }
-function gvSong(d,toEnd){ const {L,k}=vwSongPos(); const j=k+d; if(k<0||j<0||j>=L.length) return; openView(SHEETS[L[j]]); GV.pg=toEnd?(CUR.pages||[]).length-1:0; gvDraw(); }
+function gvSong(d,toEnd){ const {L,k}=vwSongPos(); const j=k+d; if(k<0||j<0||j>=L.length) return; try{ stopAll(); alHide(); }catch(e){} /* 12-09 다른 노래로 넘어가면 연주·반주 그림 창을 끔 */ openView(SHEETS[L[j]]); GV.pg=toEnd?(CUR.pages||[]).length-1:0; gvDraw(); }
 document.addEventListener('click',e=>{ const b=e.target.closest('#gvWrap [data-gv]'); if(b){ e.preventDefault(); const a=b.dataset.gv; if(b.classList.contains('gvedge')&&Date.now()-(GV.sw||0)<500) return;
     if(a==='pl'){ gvPlay(b.dataset.m); return; } if(a==='pstop'){ stopAll(); gvDraw(); return; } if(a==='cs'){ GV.cs=!GV.cs; gvSave(); gvDraw(); return; }
     if(a==='pp'){ try{ const p=styleSet()[+b.dataset.i]; VW_W=+b.dataset.i; const q=document.querySelector('#sheetView [data-pp="'+b.dataset.i+'"]'); if(q) q.click(); }catch(_){} return; }
@@ -9667,5 +9668,5 @@ nav button[data-tab="hear"]:not(.on){background:linear-gradient(180deg,#2fb39a,#
 </style><!--/JKLUX-->
 <script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><!--지킴이 로고(12-06): 노트북에만 있는 파일 — 휴대폰에선 그냥 안 보임--></body>
 </html>
-<!--JKV1 v=20261209115141-->
+<!--JKV1 v=20261209115314-->
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
