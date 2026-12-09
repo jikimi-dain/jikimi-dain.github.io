@@ -1251,7 +1251,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // ================= 설정 (이 기기에 저장) =================
 // sheetFit: 'width' 가로 꽉 차게 | 'screen' 한 화면에 다 보기 | 'zoom' 직접 크기(sheetZoom %)
 // order/hidden: 메뉴 순서·숨김, custom: 내가 추가한 항목, level: 작곡 난이도(1~3)
-const APP_VERSION='26.12.09 12:01';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
+const APP_VERSION='26.12.09 12:04';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
 try{ document.getElementById('appVer').textContent=APP_VERSION.startsWith('__')?'개발판':'v'+APP_VERSION; }catch(e){}
 const SETTINGS_KEY='gs_settings';
 const SET={sheetFit:'width',sheetZoom:100,order:[],hidden:[],custom:[],level:1};
@@ -3828,7 +3828,7 @@ function alFret(nm,fr){ const W=220,H=98,nx=40,fw=34,ys=r=>16+r*13; const ps=(fr
   g+=`<text x="2" y="14" font-size="15" font-weight="900" fill="#ffe9a8">${esc(nm||'')}</text><text x="2" y="${H-2}" font-size="10" fill="#bdb5a3">굵은 줄↓</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}</svg>`; }
 function alHide(){ const b=document.getElementById('accLive'); if(b) b.hidden=true; AL.k=null; AL.sig=''; }
-{ let _cid=null; setInterval(()=>{ try{ const id=CUR&&CUR.id; if(id!==_cid){ if(_cid!==null&&window.MEL_VIS&&window.MEL_VIS.sess===SESSION&&document.getElementById('accLive')&&!document.getElementById('accLive').hidden){ stopAll(); alHide(); } _cid=id; } }catch(e){} },700); }
+{ let _cid=null; setInterval(()=>{ try{ const id=CUR&&CUR.id; if(id!==_cid){ if(_cid!==null&&document.getElementById('accLive')&&!document.getElementById('accLive').hidden){ if(window.MEL_VIS&&window.MEL_VIS.sess===SESSION) stopAll(); alHide(); window.MEL_VIS=null; } _cid=id; } }catch(e){} },700); }
 function alStart(){ cancelAnimationFrame(AL.raf); AL.k=null; AL.sig=''; AL.raf=requestAnimationFrame(alTick); }
 /* 12-09 지킴이님(“처음부터 끝까지 코드가 A — 이런 건 하지 마”, “악보를 가려 — 작게, 옮길 수 있게”): 악보에서 읽은 코드가 3가지 미만이면(코드를 못 읽은 악보) 아예 안 보여 줌 · 작게 · 끌어서 옮김 · ✕로 끔 */
 (()=>{ let dr=null; document.addEventListener('pointerdown',e=>{ const b=e.target.closest&&e.target.closest('#accLive'); if(!b) return; if(e.target.closest('.alx')){ SET.accLive=false; try{ saveSettings(); }catch(_){} alHide(); const m=document.querySelector('[data-mf="alive"]'); if(m){ m.classList.remove('on'); m.lastChild.textContent='반주 타브·지판 보기 끔'; } e.preventDefault(); return; }
@@ -3836,9 +3836,10 @@ function alStart(){ cancelAnimationFrame(AL.raf); AL.k=null; AL.sig=''; AL.raf=r
   document.addEventListener('pointermove',e=>{ if(!dr) return; const b=document.getElementById('accLive'); if(!b) return; AL.pos={x:Math.max(0,Math.min(innerWidth-60,e.clientX-dr.dx)),y:Math.max(0,Math.min(innerHeight-40,e.clientY-dr.dy))}; alPlace(b); },true);
   document.addEventListener('pointerup',()=>{ dr=null; },true); })();
 function alPlace(b){ if(AL.pos){ b.style.left=AL.pos.x+'px'; b.style.top=AL.pos.y+'px'; b.style.transform='none'; } }
-function alTick(){ const V=window.MEL_VIS; if(!V||V.sess!==SESSION||SET.accLive===false||!(V.nch>=3)){ alHide(); return; }
-  const now=AC.currentTime; if(now>V.end+0.3){ alHide(); return; }
-  const G=melGain(MEL_MODE), showA=G.a>0, showO=G.o>0&&!!V.OB; if(!showA&&!showO){ alHide(); AL.raf=requestAnimationFrame(alTick); return; }
+function alTick(){ const V=window.MEL_VIS; if(!V||SET.accLive===false||!(V.nch>=3)){ alHide(); return; }
+  /* 12-09 지킴이님(“정지를 눌러도 창이 없어지면 안 돼 — 보고 공부하게. ✕나 다른 노래로 갈 때만 꺼짐”): 정지·끝나면 마지막 자리 그대로 멈춰 보임 */
+  if(V.sess!==SESSION) return; const now=AC.currentTime; if(now>V.end+0.3) return;
+  const G=melGain(MEL_MODE), showA=G.a>0, showO=G.o>0&&!!V.OB; if(!showA&&!showO){ AL.raf=requestAnimationFrame(alTick); return; }
   let box=document.getElementById('accLive'); if(!box){ box=document.createElement('div'); box.id='accLive'; box.innerHTML='<button type="button" class="alx" aria-label="닫기">✕</button><div class="alf" id="alF"></div><div class="alt" id="alT"></div>'; document.body.appendChild(box); } alPlace(box);
   const len=V.B*V.spb, k=Math.floor((now-V.T0)/len+1e-6), bs=V.T0+k*len, ch=V.chordAtT(now)||'', sig=k+'|'+ch+'|'+(showA?1:0)+(showO?1:0);
   if(sig!==AL.sig){ AL.sig=sig; AL.ei=-2; AL.oi=-2; const f=ch&&chordFr(ch), fr=f?f.fr:null;
@@ -9683,5 +9684,5 @@ nav button[data-tab="hear"]:not(.on){background:linear-gradient(180deg,#2fb39a,#
 </style><!--/JKLUX-->
 <script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><!--지킴이 로고(12-06): 노트북에만 있는 파일 — 휴대폰에선 그냥 안 보임--></body>
 </html>
-<!--JKV1 v=20261209120159-->
+<!--JKV1 v=20261209120435-->
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
