@@ -1251,7 +1251,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // ================= 설정 (이 기기에 저장) =================
 // sheetFit: 'width' 가로 꽉 차게 | 'screen' 한 화면에 다 보기 | 'zoom' 직접 크기(sheetZoom %)
 // order/hidden: 메뉴 순서·숨김, custom: 내가 추가한 항목, level: 작곡 난이도(1~3)
-const APP_VERSION='26.12.09 11:38';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
+const APP_VERSION='26.12.09 11:45';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
 try{ document.getElementById('appVer').textContent=APP_VERSION.startsWith('__')?'개발판':'v'+APP_VERSION; }catch(e){}
 const SETTINGS_KEY='gs_settings';
 const SET={sheetFit:'width',sheetZoom:100,order:[],hidden:[],custom:[],level:1};
@@ -8481,11 +8481,11 @@ $('#sheetView').addEventListener('click',e=>{ const s=e.target.closest('[data-vs
 /* 📖 11-19 지킴이님(“기타 시종에서도 네가 만든 지킴이 악보 보기처럼 똑같이 열 수 있게”): 악보 보기 화면 = 전체 화면, 악보를 가장 크게(왼쪽), 옵션은 오른쪽 좁은 줄에 작게.
    한 쪽/두 쪽 · 앞·다음 쪽 · 앞·다음 노래 · 크게/작게 · 쪽 맞춤/가로 맞춤 · 옆으로 밀기 · 화면 양끝 누르기 · ← → 키 · Esc 닫기. 저장된 악보는 건드리지 않음(보기만) */
 const GV={on:false,pg:0,two:false,zoom:1,fit:'width'}; try{ Object.assign(GV,JSON.parse(localStorage.getItem('gvOpt')||'{}'),{on:false,pg:0}); }catch(e){}
-function gvSave(){ try{ localStorage.setItem('gvOpt',JSON.stringify({two:GV.two,zoom:GV.zoom,fit:GV.fit})); }catch(e){} }
+function gvSave(){ try{ localStorage.setItem('gvOpt',JSON.stringify({two:GV.two,zoom:GV.zoom,fit:GV.fit,cs:!!GV.cs})); }catch(e){} }
 function gvTwo(){ return GV.two&&innerWidth>innerHeight&&innerWidth>=700; }
 function gvOpen(keep){ if(!CUR) return; GV.on=true; if(keep!==true) GV.pg=0; GV.fromGv=false; let el=document.getElementById('gvWrap'); if(!el){ el=document.createElement('div'); el.id='gvWrap'; document.body.appendChild(el); }
   el.hidden=false; document.documentElement.classList.add('gv-open'); try{ if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){} gvDraw(); }
-function gvClose(){ GV.on=false; const el=document.getElementById('gvWrap'); if(el){ el.hidden=true; el.innerHTML=''; } document.documentElement.classList.remove('gv-open'); try{ if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){} }
+function gvClose(){ try{ if(GV.on&&gvPlaying()) stopAll(); }catch(e){} GV.on=false; const el=document.getElementById('gvWrap'); if(el){ el.hidden=true; el.innerHTML=''; } document.documentElement.classList.remove('gv-open'); try{ if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){} }
 function gvDraw(){ const el=document.getElementById('gvWrap'); if(!el||!GV.on||!CUR) return; const P=CUR.pages||[], n=P.length, two=gvTwo(), step=two?2:1;
   GV.pg=Math.max(0,Math.min(Math.max(0,n-1),GV.pg)); if(two) GV.pg-=GV.pg%2; const {L,k}=vwSongPos();
   const shown=P.slice(GV.pg,GV.pg+step).map((p,j)=>`<img src="${Store.pageURL(p)}" alt="악보 ${GV.pg+j+1}쪽" draggable="false">`).join('');
@@ -8500,8 +8500,21 @@ function gvDraw(){ const el=document.getElementById('gvWrap'); if(!el||!GV.on||!
     <div class="gvrow"><button type="button" class="gvb ${!GV.two?'on':''}" data-gv="one">한 쪽</button><button type="button" class="gvb ${GV.two?'on':''}" data-gv="two">두 쪽</button>
     <button type="button" class="gvb" data-gv="zout">－ 작게</button><span class="gvz">${Math.round(GV.zoom*100)}%</span><button type="button" class="gvb" data-gv="zin">＋ 크게</button>
     <button type="button" class="gvb ${GV.fit==='width'?'on':''}" data-gv="fwidth">가로 꽉</button><button type="button" class="gvb ${GV.fit==='page'?'on':''}" data-gv="fpage">한 쪽 다 보기</button>
-    <button type="button" class="gvb" data-gv="full">⛶ 전체 화면</button><button type="button" class="gvb" data-gv="detail">🎸 코드·주법</button></div>
-  </div>`; const st=document.getElementById('gvStage'); if(st) st.scrollTop=0; gvFitH(); }
+    <button type="button" class="gvb" data-gv="full">⛶ 전체 화면</button><button type="button" class="gvb ${GV.cs?'on':''}" data-gv="cs">🎸 코드·주법 보기</button><button type="button" class="gvb" data-gv="detail">📋 자세히·고치기</button></div>
+    <div class="gvrow gvplay"><span class="gvpl">🎧 이 악보 연주 듣기</span>${[['mel','🎵 멜로디'],['both','🎸 멜로디+반주'],['mobb','🎻 멜로디+오블리가토'],['obb','🎻 오블리가토만'],['all','🎼 전체'],['acc','🪕 반주만']].map(([k,t])=>`<button type="button" class="gvb ${gvPlaying()&&MEL_MODE===k?'on':''}" data-gv="pl" data-m="${k}">${t}</button>`).join('')}<button type="button" class="gvb gvstop" data-gv="pstop">■ 정지</button><span class="gvpmsg" id="gvPMsg"></span></div>
+  </div>${GV.cs?gvCsHTML():''}`; const st=document.getElementById('gvStage'); if(st) st.scrollTop=0; gvFitH(); }
+/* 12-09 지킴이님(“악보를 보다가 여기서 바로 연주 듣기 — 홈으로 가서 따로 고르지 않게”, “악보마다 주법(기본·더 고급·변형)과 코드 잡는 법을 이 정도 크기로 보기 쉽게”):
+   악보 보기(전체 화면) 안에 🎧 연주 듣기 단추들 + 🎸 코드·주법 판. 소리는 playMelody 그대로 부르기만 함 */
+function gvPlaying(){ return !!(window.MEL_LIVE&&window.MEL_LIVE.sess===SESSION&&window.MEL_VIS&&AC&&AC.currentTime<window.MEL_VIS.end); }
+async function gvPlay(mode){ const s=CUR; if(!s) return; const say=t=>{ const m=document.getElementById('gvPMsg'); if(m) m.textContent=t||''; };
+  try{ if(!(s.melody&&s.melody.length)){ say('악보를 불러오는 중…'); if(MADE===null&&mkCan()) await madeLoad(); if(MADE&&MADE[s.id]) await madeApply(s); } }catch(e){}
+  if(CUR!==s||!GV.on) return; const mel=sheetMelody(s); if(!mel||!mel.length){ say('이 악보는 아직 연주할 음이 없어요. 「악보 만들기」에서 읽으면 들을 수 있어요.'); return; }
+  try{ melSetMode(mode); }catch(e){ MEL_MODE=mode; } window.MEL_RESUME=false; MEL_AT=0; playMelody(mel,+(s.tempo||(curStyle()||{}).tempo||90),0); gvDraw(); }
+function gvCsHTML(){ const s=CUR; if(!s) return ''; let cs=(s.chords||[]).filter(c=>parseChord(c)); try{ cs=cs.concat((sheetMelody(s)||[]).map(n=>n.c).filter(c=>c&&parseChord(c))); }catch(e){} cs=[...new Set(cs)].slice(0,16);
+  const dia=cs.map(c=>{ const p=parseChord(c), v=getVoicings(p.pc,p.q,p.bass)[0]; return v?`<div class="gvcd"><b>${esc(c)}</b>${diagram({...v},{flat:p.flat})}</div>`:''; }).join('');
+  let pats=''; try{ pats=styleSet().map((p,i)=>`<div class="gvpt"><div class="gvpth"><span class="ptag lv${i}">${i<3?['기본','더 고급','변형'][i]:'코러스'}</span><b>${p.emoji} ${esc(p.name)}</b><button type="button" class="gvb" data-gv="pp" data-i="${i}">▶ 듣기</button></div>${styleSVG(p,'gvSvg'+i)}</div>`).join(''); }catch(e){}
+  return `<div id="gvCS"><div class="gvcsh"><b>🎸 이 노래 코드·주법</b><span>기타 시종이 장르·박자로 고른 주법이에요 (악보에 적힌 주법이 있으면 그것이 먼저예요)</span><button type="button" class="gvb" data-gv="cs">✕ 닫기</button></div>
+    <div class="gvcds">${dia||'<span class="gvcsn">이 악보에 적어 둔 코드가 없어요.</span>'}</div><div class="gvpts">${pats}</div></div>`; }
 /* 11-19 지킴이님: 옵션을 오른쪽 대신 맨 밑 두 줄로 → 악보 가로를 크게. 쪽 맞춤 높이는 밑줄을 뺀 높이(--gh) */
 function gvFitH(){ const el=document.getElementById('gvWrap'), b=document.getElementById('gvBar'); if(!el||!b) return; el.style.setProperty('--gb',b.offsetHeight+'px'); el.style.setProperty('--gh',(innerHeight-b.offsetHeight)+'px'); }
 function gvNext(d){ const n=(CUR&&CUR.pages||[]).length, step=gvTwo()?2:1, j=GV.pg+d*step;
@@ -8509,6 +8522,8 @@ function gvNext(d){ const n=(CUR&&CUR.pages||[]).length, step=gvTwo()?2:1, j=GV.
   if(j>=n){ gvSong(1); return; } GV.pg=j; gvDraw(); }
 function gvSong(d,toEnd){ const {L,k}=vwSongPos(); const j=k+d; if(k<0||j<0||j>=L.length) return; openView(SHEETS[L[j]]); GV.pg=toEnd?(CUR.pages||[]).length-1:0; gvDraw(); }
 document.addEventListener('click',e=>{ const b=e.target.closest('#gvWrap [data-gv]'); if(b){ e.preventDefault(); const a=b.dataset.gv; if(b.classList.contains('gvedge')&&Date.now()-(GV.sw||0)<500) return;
+    if(a==='pl'){ gvPlay(b.dataset.m); return; } if(a==='pstop'){ stopAll(); gvDraw(); return; } if(a==='cs'){ GV.cs=!GV.cs; gvSave(); gvDraw(); return; }
+    if(a==='pp'){ try{ const p=styleSet()[+b.dataset.i]; VW_W=+b.dataset.i; const q=document.querySelector('#sheetView [data-pp="'+b.dataset.i+'"]'); if(q) q.click(); }catch(_){} return; }
     if(a==='close'){ gvClose(); try{ showSheetPane('home'); renderToc(); }catch(_){} } else if(a==='detail'){ gvClose(); GV.fromGv=CUR&&CUR.id; } else if(a==='next') gvNext(1); else if(a==='prev') gvNext(-1); else if(a==='nsong') gvSong(1); else if(a==='psong') gvSong(-1);
     else if(a==='one'||a==='two'){ GV.two=a==='two'; gvSave(); gvDraw(); } else if(a==='zin'||a==='zout'){ GV.zoom=Math.max(.5,Math.min(3,Math.round((GV.zoom+(a==='zin'?.15:-.15))*100)/100)); gvSave(); gvDraw(); }
     else if(a==='fpage'||a==='fwidth'){ GV.fit=a.slice(1); GV.zoom=1; gvSave(); gvDraw(); }
@@ -9232,7 +9247,15 @@ html.nosv [data-svopen]{display:none!important}
 #sheetView .chordvs{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;align-items:start}
 #sheetView .chordrow{padding:8px;min-width:0}#sheetView .chordrow h4{font-size:19px;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sheetView .chordrow h4 .qlabel{font-size:12px}
 #sheetView .chordrow .vs{gap:4px;flex-wrap:nowrap}#sheetView .chordrow .v{flex:1 1 0;min-width:0;padding:3px 2px}#sheetView .chordrow .v svg{width:100%;max-width:92px;height:auto}#sheetView .chordrow .v small{font-size:10.5px;line-height:1.2}
-#accLive{position:fixed;left:50%;transform:translateX(-50%);top:6px;z-index:4000;display:flex;gap:8px;align-items:stretch;width:min(760px,calc(100vw - 12px));max-height:19vh;padding:6px 8px;background:rgba(30,24,17,.96);border:2px solid #d4af37;border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,.55);pointer-events:none;box-sizing:border-box}#accLive[hidden]{display:none}
+#gvBar .gvplay .gvpl,#gvBar .gvplay .gvpmsg,#gvBar .gvplay .gvstop{grid-column:1/-1}#gvBar .gvpl{font-size:13px;font-weight:800;color:#ffd98a;padding:2px 2px 0}#gvBar .gvpmsg{font-size:12px;color:#ffb9a0;line-height:1.35;white-space:normal}#gvBar .gvpmsg:empty{display:none}
+#gvBar .gvstop{border-color:#c96a5a;background:#3a2320;color:#ffd0c4}
+#gvCS{position:fixed;left:8px;right:188px;bottom:8px;z-index:9040;max-height:46vh;overflow:auto;background:rgba(27,23,17,.97);border:2px solid #d4af37;border-radius:14px;padding:8px 10px;box-shadow:0 8px 28px rgba(0,0,0,.6);color:#f3ead6}
+#gvCS .gvcsh{display:flex;align-items:center;gap:10px;margin-bottom:6px}#gvCS .gvcsh b{font-size:17px;color:#ffe2a0;white-space:nowrap}#gvCS .gvcsh span{flex:1;font-size:12px;color:#bdb5a3;min-width:0}#gvCS .gvcsh .gvb{flex:0 0 auto;padding:6px 12px}
+#gvCS .gvcds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#gvCS .gvcd{background:#2a2319;border:1px solid #5d4a2c;border-radius:10px;padding:3px 5px;text-align:center}#gvCS .gvcd b{display:block;font-size:15px;color:#ffe9a8}#gvCS .gvcd svg{width:78px;height:auto;display:block}
+#gvCS .gvpts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}#gvCS .gvpt{background:#2a2319;border:1px solid #5d4a2c;border-radius:10px;padding:6px;min-width:0}#gvCS .gvpth{display:flex;align-items:center;gap:6px;margin-bottom:4px}#gvCS .gvpth b{flex:1;font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gvCS .gvpth .gvb{flex:0 0 auto;padding:4px 10px}#gvCS .gvpt svg{width:100%;height:auto;display:block}
+#gvCS .gvcsn{font-size:14px;color:#bdb5a3}
+@media (max-width:820px){#gvCS{right:8px;bottom:calc(var(--gb,120px) + 8px);max-height:40vh}}
+#accLive{position:fixed;left:50%;transform:translateX(-50%);top:6px;z-index:9050;display:flex;gap:8px;align-items:stretch;width:min(760px,calc(100vw - 12px));max-height:19vh;padding:6px 8px;background:rgba(30,24,17,.96);border:2px solid #d4af37;border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,.55);pointer-events:none;box-sizing:border-box}#accLive[hidden]{display:none}
 #accLive .alf{flex:0 0 30%;min-width:0;display:flex}#accLive .alt{flex:1 1 0;min-width:0;display:flex;gap:6px;align-items:center}#accLive svg{width:100%;height:100%;max-height:calc(19vh - 16px);display:block;min-width:0}
 #accLive .aln{font-size:15px;font-weight:800;color:#ffe9a8;padding:6px}
 .alc .alr{fill:#1b150d}.alc text{fill:#fff3d6}.alc .ala{fill:#e8b25c}.alc.a.on .alr{fill:#ffd24a}.alc.a.on text{fill:#2a1d00}.alc.o.on .alr{fill:#5fd3c0}.alc.o.on text{fill:#06241f}
@@ -9637,5 +9660,5 @@ nav button[data-tab="hear"]:not(.on){background:linear-gradient(180deg,#2fb39a,#
 </style><!--/JKLUX-->
 <script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><!--지킴이 로고(12-06): 노트북에만 있는 파일 — 휴대폰에선 그냥 안 보임--></body>
 </html>
-<!--JKV1 v=20261209113908-->
+<!--JKV1 v=20261209114610-->
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
