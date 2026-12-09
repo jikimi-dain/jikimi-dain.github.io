@@ -804,6 +804,8 @@ table.chart td{border-top:1px solid var(--line);padding:2px;text-align:center}
 .sclive.page .scltip{grid-area:t;font-size:clamp(13px,2.1vh,18px)}.sclive.page .sclbot{grid-area:b}
 .sclpage{background:#fff;border-radius:14px;overflow:hidden;min-height:0;display:flex;align-items:center;justify-content:center;cursor:zoom-in}
 .sclpage canvas{width:100%;height:100%;object-fit:contain;display:block}
+.sclive.page.two{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"h" "p" "b"}.sclive.page.two .sclscore,.sclive.page.two .sclmid,.sclive.page.two .scltip{display:none}
+.sclpage.two{cursor:default;gap:6px;background:#3a3027}.sclpage.two canvas{flex:1 1 0;width:0;min-width:0;background:#fff;border-radius:10px}.sctwo.on{background:linear-gradient(180deg,#ffe58a,#f5c542)!important;color:#3a2a00!important;border-color:#f5c542!important;box-shadow:0 0 12px rgba(245,197,66,.7)}
 .sclive.page .sclscore .scb b{font-size:clamp(16px,3vh,30px)}
 .sclscore canvas.sclimg{cursor:zoom-out}.sctab{background:#fbf7ef;border-radius:14px;padding:6px;min-height:0;display:flex;align-items:center;overflow:hidden}.sctab svg{width:100%;height:100%;max-height:100%}
 .sclmid{grid-template-columns:minmax(0,.55fr) minmax(0,2.2fr)!important}.sclbeat:empty{display:none}
@@ -1248,7 +1250,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // ================= 설정 (이 기기에 저장) =================
 // sheetFit: 'width' 가로 꽉 차게 | 'screen' 한 화면에 다 보기 | 'zoom' 직접 크기(sheetZoom %)
 // order/hidden: 메뉴 순서·숨김, custom: 내가 추가한 항목, level: 작곡 난이도(1~3)
-const APP_VERSION='26.12.09 11:15';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
+const APP_VERSION='26.12.09 11:18';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
 try{ document.getElementById('appVer').textContent=APP_VERSION.startsWith('__')?'개발판':'v'+APP_VERSION; }catch(e){}
 const SETTINGS_KEY='gs_settings';
 const SET={sheetFit:'width',sheetZoom:100,order:[],hidden:[],custom:[],level:1};
@@ -4776,10 +4778,10 @@ const scSpdHTML=()=>`<div class="scspd"><span>🐢 치는 빠르기</span>${[[.4
 function scMelSegHTML(){ if(!(SC.melody&&SC.melody.length)) return `<span class="sclseg none" title="이 악보에는 읽은 멜로디가 없어요">🪕 반주만 (멜로디 없음)</span>`;
   const on=SC.melOn!==false, so=false;   /* 12-07 계이름 듣기 뺌 */ return `<div class="sclseg" id="scMelSeg" role="group" aria-label="듣기 고르기"><button type="button" data-scmel="acc" class="${!on?'on':''}">🪕 반주만</button><button type="button" data-scmel="mel" class="${on&&!so?'on':''}">🎵 멜로디+반주</button></div>`; }
 function scLiveHTML(){
-  const pageMode=SC.livePage!==false&&SC.imgs.length>0;
-  return `<div class="sclive ${pageMode?'page':''}" id="scLive">
-    <div class="sclh"><b class="sclt">🎬 ${esc(SC.title||'따라 치기')}</b><div id="scStNow" class="scstnow"></div>${scMelSegHTML()}${SC.imgs.length?`<button type="button" class="btn small" id="scPageT">${pageMode?'🔍 악보 한 줄 크게':'📄 악보 전체 보기'}</button>`:''}<button type="button" class="btn small" id="scLiveOff">✕ 작게 보기</button><button type="button" class="btn small navbk" data-nav="back">‹ 뒤로</button><button type="button" class="btn small navhm" data-nav="home">🏠 홈</button></div>
-    ${pageMode?`<div class="sclpage" id="scPageBox" title="누르면 한 줄 크게"><canvas id="scPageCv"></canvas></div>`:''}
+  const pageMode=SC.livePage!==false&&SC.imgs.length>0, two=pageMode&&!!SET.scTwo;   /* 12-09 지킴이님(“크게 보기 화면에서 두 쪽으로 볼 수 있게”): 📖 두 쪽 나란히 — 악보 두 쪽이 화면 가득, 설명 칸은 숨김 */
+  return `<div class="sclive ${pageMode?'page':''}${two?' two':''}" id="scLive">
+    <div class="sclh"><b class="sclt">🎬 ${esc(SC.title||'따라 치기')}</b><div id="scStNow" class="scstnow"></div>${scMelSegHTML()}${SC.imgs.length?`<button type="button" class="btn small" id="scPageT">${pageMode?'🔍 악보 한 줄 크게':'📄 악보 전체 보기'}</button>`:''}${pageMode?`<button type="button" class="btn small sctwo${two?' on':''}" id="scTwoT">${two?'📖 두 쪽 보기 켬':'📖 두 쪽 나란히'}</button>`:''}<button type="button" class="btn small" id="scLiveOff">✕ 작게 보기</button><button type="button" class="btn small navbk" data-nav="back">‹ 뒤로</button><button type="button" class="btn small navhm" data-nav="home">🏠 홈</button></div>
+    ${pageMode?(two?`<div class="sclpage two" id="scPageBox"><canvas id="scPageCv"></canvas><canvas id="scPageCv2"></canvas></div>`:`<div class="sclpage" id="scPageBox" title="누르면 한 줄 크게"><canvas id="scPageCv"></canvas></div>`):''}
     <div class="sclscore" id="scLiveScore"></div>
     <div class="sclmid"><div class="sclch"><div id="scDia" class="scdia"></div><div class="sclnext" id="scNextC"></div></div>
       <div class="sctab" id="scTab"></div><div class="sclbeat"></div></div>
@@ -4820,8 +4822,11 @@ function scMeasureRect(i){ const bar=SC.bars[i]; if(!bar) return null; const sv=
   let xa, xb; if(E.length-1===nM){ xa=E[mi]; xb=E[mi+1]; } else { xa=S.x0+(S.x1-S.x0)*acc/total; xb=S.x0+(S.x1-S.x0)*(acc+bar.b)/total; }
   return {p,xa,xb,ya:S.top-S.s*4.8,yb:S.bot+S.s*3.8}; }
 // 📄 악보 전체 보기: 쪽 전체를 왼쪽에 다 보이게 + 지금 마디 네모
-function scDrawPage(i){ const cv=$('#scPageCv'); if(!cv) return; const R=scMeasureRect(i>=0?i:0), p=R?R.p:0, im=SC.imgs[p]; if(!im) return; const img=scImgCache(im.url);
-  const draw=()=>{ const W=img.naturalWidth, H=img.naturalHeight; if(cv.width!==W) cv.width=W; if(cv.height!==H) cv.height=H; cv.dataset.p=p; cv.dataset.y0=0; cv.dataset.y1=1; const g=cv.getContext('2d'); g.drawImage(img,0,0);
+function scDrawPage(i){ const cv0=$('#scPageCv'); if(!cv0) return; const R=scMeasureRect(i>=0?i:0), p=R?R.p:0; const box=$('#scPageBox');
+  if(box&&box.classList.contains('two')){ const cs=box.querySelectorAll('canvas'), a=p-(p%2); [a,a+1].forEach((pp,k)=>{ const c=cs[k]; if(!c) return; c.id=pp===p?'scPageCv':'scPageCv2'; if(pp!==p&&+c.dataset.p===pp&&c.dataset.hl==='0'&&c.style.display!=='none') return; scDrawOne(c,pp,pp===p?R:null); }); return; }
+  scDrawOne(cv0,p,R); }
+function scDrawOne(cv,p,R){ const im=SC.imgs[p]; if(!im){ cv.style.display='none'; cv.dataset.p=-1; return; } cv.style.display=''; const img=scImgCache(im.url);
+  const draw=()=>{ const W=img.naturalWidth, H=img.naturalHeight; if(cv.width!==W) cv.width=W; if(cv.height!==H) cv.height=H; cv.dataset.p=p; cv.dataset.hl=R?'1':'0'; cv.dataset.y0=0; cv.dataset.y1=1; const g=cv.getContext('2d'); g.drawImage(img,0,0);
     if(R){ g.fillStyle='rgba(242,165,65,.25)'; g.fillRect(R.xa*W,R.ya*H,(R.xb-R.xa)*W,(R.yb-R.ya)*H); g.strokeStyle='#e4572e'; g.lineWidth=Math.max(3,W/220); g.strokeRect(R.xa*W,R.ya*H,(R.xb-R.xa)*W,(R.yb-R.ya)*H);
       g.fillStyle='#e4572e'; g.beginPath(); const ax=R.xa*W-W*.012, ay=(R.ya+R.yb)/2*H; g.moveTo(ax,ay); g.lineTo(ax-W*.022,ay-W*.014); g.lineTo(ax-W*.022,ay+W*.014); g.fill(); } };
   if(img.complete&&img.naturalWidth) draw(); else img.addEventListener('load',draw,{once:true}); }
@@ -4967,7 +4972,8 @@ $('#scoreView').addEventListener('click',async e=>{
   const lvb=t.closest('[data-lv]'); if(lvb){ const was=scPlaying(), c0=SC.cur; SC.lv=+lvb.dataset.lv; if(SC.lv) SC.tempo=SC.lv===4&&SC.ytBpm?SC.ytBpm:Math.round(scGenre().tempo*(SC.lv===1?.85:1)); renderScore(); if(was) scPlay(c0); return; }
   const spb=t.closest('[data-spd]'); if(spb){ SC.spd=+spb.dataset.spd; document.querySelectorAll('[data-spd]').forEach(b=>b.classList.toggle('on',b===spb)); scRestart(); scMsg(SC.spd<1?`🐢 원래 빠르기의 ${Math.round(SC.spd*100)}%로 천천히 쳐요 (${Math.round(SC.tempo*SC.spd)} BPM).`:'원래 빠르기로 쳐요.'); return; }
   const lb=t.closest('[data-lat]'); if(lb){ SC.lat=Math.max(-200,Math.min(600,(SC.lat||0)+(+lb.dataset.lat))); SET.scLat=SC.lat; saveSettings(); const v=$('#scLatV'); if(v) v.textContent=SC.lat+'ms'; return; }
-  if(id==='scPageT'||t.closest('#scPageBox')||(t.id==='scLiveImg')){ SC.livePage=SC.livePage===false; const c0=SC.cur; renderScore(); if(c0>=0) scShowCur(c0); return; }
+  if(id==='scTwoT'){ SET.scTwo=!SET.scTwo; saveSettings(); const c0=SC.cur; renderScore(); if(c0>=0) scShowCur(c0); return; }
+  if(id==='scPageT'||t.closest('#scPageBox:not(.two)')||(t.id==='scLiveImg')){ SC.livePage=SC.livePage===false; const c0=SC.cur; renderScore(); if(c0>=0) scShowCur(c0); return; }
   if(id==='scLiveOn'||id==='scLiveOff'){ SC.live=id==='scLiveOn'; const c0=SC.cur, was=scPlaying(); renderScore(); if(was&&c0>=0) scShowCur(c0); return; }
   if(id==='scPrevB'||id==='scNextB'){ const c=SC.cur>=0?SC.cur:SC.sel>=0?SC.sel:0, n=Math.max(0,Math.min(SC.bars.length-1,c+(id==='scNextB'?1:-1))); SC.sel=n; if(scPlaying()) scPlay(n); else { scShowCur(n); SC.cur=-1; const st=scStyleFor(n,0); scStrings(st,0,SC.bars[n].c,0); scDockSay(st,-1); const d=$('#scDia'); if(d) d.innerHTML=scDiaHTML(SC.bars[n].c); scHear(n); } return; }
   if(id==='scGo2'){ scPlay(SC.sel>=0&&!scPlaying()?SC.sel:null); return; }
@@ -9534,5 +9540,5 @@ nav button[data-tab="hear"]:not(.on){background:linear-gradient(180deg,#2fb39a,#
 </style><!--/JKLUX-->
 <script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><!--지킴이 로고(12-06): 노트북에만 있는 파일 — 휴대폰에선 그냥 안 보임--></body>
 </html>
-<!--JKV1 v=20261209111524-->
+<!--JKV1 v=20261209111830-->
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
