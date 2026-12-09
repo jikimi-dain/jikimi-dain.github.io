@@ -1251,7 +1251,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // ================= 설정 (이 기기에 저장) =================
 // sheetFit: 'width' 가로 꽉 차게 | 'screen' 한 화면에 다 보기 | 'zoom' 직접 크기(sheetZoom %)
 // order/hidden: 메뉴 순서·숨김, custom: 내가 추가한 항목, level: 작곡 난이도(1~3)
-const APP_VERSION='26.12.09 12:24';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
+const APP_VERSION='26.12.09 12:26';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
 try{ document.getElementById('appVer').textContent=APP_VERSION.startsWith('__')?'개발판':'v'+APP_VERSION; }catch(e){}
 const SETTINGS_KEY='gs_settings';
 const SET={sheetFit:'width',sheetZoom:100,order:[],hidden:[],custom:[],level:1};
@@ -2886,6 +2886,7 @@ function matchQuery(title,q){ q=q.replace(/\s+/g,'').toLowerCase(); if(!q) retur
 let SH_VIEW='toc'; try{ SH_VIEW=localStorage.getItem('shView')||'toc'; }catch(e){}
 let RENAME_I=-1;
 function renderToc(){
+  if(MADE===null&&mkCan()&&!window.SH_MLD){ window.SH_MLD=1; madeLoad().then(()=>{ try{ if(MADE) renderToc(); }catch(e){} }); }   /* 12-09: 연주되는 악보 목록을 먼저 읽어야 제목 색이 맞음 */
   const q=$('#shSearch').value||'';
   const HID=SET.shHide||{}, nHid=SHEETS.filter(s=>HID[s.id]).length, SEL=window.SH_SEL||(window.SH_SEL={}), FAV=SET.mkFav||{}, KN=SET.mkKn||{}, FPK=new Set(SET.foldPick||[]);
   const rows=SHEETS.map((s,i)=>({s,i})).filter(x=>!HID[x.s.id]&&matchQuery(x.s.title,q)&&chOk(x.s))
@@ -6039,7 +6040,7 @@ function hearList(){ return SHEETS.filter(x=>!x.demo&&((x.melody&&x.melody.lengt
 function hearRows(){ const F=SET.mkFav||{}, KN=SET.mkKn||{}, P=SET.mkPl||{}; let last='', h=''; const L=hearList().filter(s=>matchQuery(s.title,HEAR.q)&&(HEAR.f!=='fav'||F[mkPkParse(s.title).key])&&((HEAR.f!=='o'&&HEAR.f!=='x')||KN[mkPkParse(s.title).key]===HEAR.f));
   const AR=HEAR.f==='art', AC={}; if(AR){ L.forEach(s=>{ const a=jkArtist(s.title)||'가수 모름'; AC[a]=(AC[a]||0)+1; }); L.sort(jkArtCmp(s=>s.title)); }
   L.forEach(s=>{ const k=AR?(jkArtist(s.title)||'가수 모름'):groupKey(s.title), fav=!!F[mkPkParse(s.title).key]; if(AR){ const o=!!(HEAR.q||ART.open['h:'+k]); if(k!==last){ last=k; h+=`<div class="mkpkh arth${o?' open':''}" data-art="${esc(k)}" role="button" tabindex="0"><span>${o?'▾':'▸'} 👤 ${esc(k)}</span><small>${AC[k]}곡</small></div>`; } if(!o) return; } else if(k!==last&&!HEAR.q){ last=k; h+=`<div class="mkpkh">${esc(k==='#'?'숫자·기호':k)}</div>`; }
-    h+=`<div class="mkpr" data-hear="${esc(s.id)}" role="button" tabindex="0"><span class="mkbd ak" title="연주할 수 있는 노래">▶</span><span class="mkpn">${mkPkTi(s.title)}</span>${P[s.id]?'<span class="mkpl">들음</span>':''}<button type="button" class="mkst${fav?' on':''}" data-hearfav="${esc(mkPkParse(s.title).key)}" title="즐겨찾기" aria-label="즐겨찾기">${fav?'★':'☆'}</button><button type="button" class="shb ko${KN[mkPkParse(s.title).key]==='o'?' on':''}" data-hearkn="o" data-k="${esc(mkPkParse(s.title).key)}" title="아는 노래" aria-label="아는 노래"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/></svg></button><button type="button" class="shb kx${KN[mkPkParse(s.title).key]==='x'?' on':''}" data-hearkn="x" data-k="${esc(mkPkParse(s.title).key)}" title="모르는 노래" aria-label="모르는 노래"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6l8.2 14.2H3.8z"/></svg></button></div>`; });
+    h+=`<div class="mkpr" data-hear="${esc(s.id)}" role="button" tabindex="0"><span class="mkbd ak" title="연주할 수 있는 노래">▶</span><span class="mkpn">${mkPkTi(s.title)}</span>${P[s.id]?'<span class="mkpl">들음</span>':''}<button type="button" class="mkst${fav?' on':''}" data-hearfav="${esc(mkPkParse(s.title).key)}" title="즐겨찾기" aria-label="즐겨찾기">${fav?'★':'☆'}</button><span class="hkn"><button type="button" class="shb ko${KN[mkPkParse(s.title).key]==='o'?' on':''}" data-hearkn="o" data-k="${esc(mkPkParse(s.title).key)}" title="아는 노래" aria-label="아는 노래"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/></svg></button><button type="button" class="shb kx${KN[mkPkParse(s.title).key]==='x'?' on':''}" data-hearkn="x" data-k="${esc(mkPkParse(s.title).key)}" title="모르는 노래" aria-label="모르는 노래"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6l8.2 14.2H3.8z"/></svg></button></span></div>`; });
   return h||`<div class="hint" style="padding:14px">${HEAR.q?'‘'+esc(HEAR.q)+'’에 맞는 노래가 없어요.':HEAR.f==='fav'?'아직 별표한 노래가 없어요. 노래 오른쪽 ☆을 누르세요.':HEAR.f==='o'?'아직 ○ 아는 노래로 표시한 노래가 없어요. 노래 오른쪽 ○를 누르세요.':HEAR.f==='x'?'아직 △ 모르는 노래로 표시한 노래가 없어요. 노래 오른쪽 △를 누르세요.':'아직 연주할 수 있는 노래가 없어요. 「악보 만들기」에서 먼저 악보를 만들어 주세요.'}</div>`; }
 function renderHear(){ const v=document.getElementById('hearView'); if(!v) return; if(MADE===null&&mkCan()&&!HEAR.ld){ HEAR.ld=1; madeLoad().then(()=>{ if(CUR_TAB==='hear') renderHear(); }); }
   const n=hearList().length, F=SET.mkFav||{}, nf=hearList().filter(s=>F[mkPkParse(s.title).key]).length, chip=(k,t)=>`<button type="button" class="mkpkc${HEAR.f===k?' on':''}" data-hearf="${k}">${t}</button>`;
@@ -9353,6 +9354,11 @@ html #shToc table.toc tr.row.sel td.ck .mkck::before{content:"✓";background:#f
 .shb{font:inherit;flex:0 0 25px;width:25px;height:36px;border:0;background:transparent;color:#8d846f;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
 .shb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .shb:hover{color:#e9dfc2}.shb.st.on{color:#ffd24a}.shb.st.on svg{fill:#ffd24a}
+/* 12-09 지킴이님(“한 줄로 쭉 하니까 제목이 가려져 — 2줄, 3줄로 짧게”): 줄 아이콘은 3칸 × 2줄 */
+#shToc .toc td.m .shrb{display:grid;grid-template-columns:repeat(3,26px);justify-items:center;align-items:center}
+#shToc .shrb .shb{flex:none;width:26px;height:25px}#shToc .shrb .mkpm{font-size:13px}
+.hkn{flex:0 0 auto;display:grid;grid-template-columns:26px}.hkn .shb{width:26px;height:22px}
+@media (pointer:coarse){#shToc .toc td.m .shrb{grid-template-columns:repeat(3,32px)}#shToc .shrb .shb{width:32px;height:32px}.hkn{grid-template-columns:32px}.hkn .shb{width:32px;height:28px}}
 .shb.ko.on{color:#7fdca6}.shb.kx.on{color:#ffab66}.shb.ko.on svg,.shb.kx.on svg{fill:currentColor;fill-opacity:.28;stroke-width:2.2}
 html #shToc table.toc tr.row td.t{color:#fff3d6}html #shToc table.toc tr.row td.t.np{color:#8f8672;font-weight:600}
 html #shToc table.toc tr.row.sel td.t,html #shToc table.toc tr.row.sel td.t.np{color:#2a1d00}html #shToc table.toc tr.row.sel td.t .mkar{color:#5a4a20}html #shToc table.toc tr.row.sel .shb{color:#6b5a2a}
@@ -9778,5 +9784,5 @@ nav button[data-tab="hear"]:not(.on){background:linear-gradient(180deg,#2fb39a,#
 </style><!--/JKLUX-->
 <script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><!--지킴이 로고(12-06): 노트북에만 있는 파일 — 휴대폰에선 그냥 안 보임--></body>
 </html>
-<!--JKV1 v=20261209122435-->
+<!--JKV1 v=20261209122626-->
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
