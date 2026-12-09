@@ -1038,6 +1038,7 @@ table.chart td{border-top:1px solid var(--line);padding:2px;text-align:center}
       <div class="row" style="margin-top:6px"><span class="status" id="homeStatus"></span><button class="btn small" id="shStopRead" hidden>■ 읽기 멈춤</button></div>
       <div class="tocbar">
         <input type="search" id="shSearch" placeholder="제목 검색 (예: 작은별, ㅈㅇㅂ)" autocomplete="off">
+        <button type="button" class="cyfb" id="shArt">👤 가수별</button><button type="button" class="cyfb" data-lyr="1">🎤 가사로 찾기</button>
         <div class="seg"><button class="on" data-view="toc">목차 표</button><button data-view="cards">사진으로 보기</button></div>
       </div>
       <div class="chips" id="shCh" style="margin:8px 0"></div>
@@ -1250,7 +1251,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // ================= 설정 (이 기기에 저장) =================
 // sheetFit: 'width' 가로 꽉 차게 | 'screen' 한 화면에 다 보기 | 'zoom' 직접 크기(sheetZoom %)
 // order/hidden: 메뉴 순서·숨김, custom: 내가 추가한 항목, level: 작곡 난이도(1~3)
-const APP_VERSION='26.12.09 11:18';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
+const APP_VERSION='26.12.09 11:24';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
 try{ document.getElementById('appVer').textContent=APP_VERSION.startsWith('__')?'개발판':'v'+APP_VERSION; }catch(e){}
 const SETTINGS_KEY='gs_settings';
 const SET={sheetFit:'width',sheetZoom:100,order:[],hidden:[],custom:[],level:1};
@@ -2893,9 +2894,11 @@ function renderToc(){
   if(!SHEETS.length){ $('#shToc').innerHTML=`<div class="empty">아직 저장한 악보가 없어요. <b>📚 사진 여러 장 → 악보 여러 개</b>로 악보 사진을 가져오거나, <b>백업 가져오기</b>로 노래책 백업 파일(노래책_백업.json)을 넣어 보세요.</div>`; $('#shJump').innerHTML=''; return; }
   if(!rows.length){ $('#shToc').innerHTML=`<div class="empty">‘${esc(q)}’에 맞는 제목이 없어요.</div>`; $('#shJump').innerHTML=''; return; }
   let html='', last='', n=0; const groups=[];
+  const AR=!!SET.shArt, AC={}; if(AR){ rows.forEach(x=>{ const a=jkArtist(x.s.title)||'가수 모름'; AC[a]=(AC[a]||0)+1; }); rows.sort(jkArtCmp(x=>x.s.title)); } { const ab=document.getElementById('shArt'); if(ab) ab.classList.toggle('on',AR); }
   for(const {s,i} of rows){
-    const g=groupKey(s.title);
-    if(g!==last){ last=g; groups.push(g); html+=`<tr class="grp" id="grp-${g==='#'?'etc':g}"><td colspan="5">${g==='#'?'숫자·기타':g}</td></tr>`; }
+    const g=AR?(jkArtist(s.title)||'가수 모름'):groupKey(s.title);
+    if(AR){ const o=!!(q||ART.open['t:'+g]); if(g!==last){ last=g; html+=`<tr class="grp arth${o?' open':''}" data-art="${esc(g)}"><td colspan="5"><span>${o?'▾':'▸'} 👤 ${esc(g)}</span><small>${AC[g]}곡</small></td></tr>`; } if(!o) continue; }
+    else if(g!==last){ last=g; groups.push(g); html+=`<tr class="grp" id="grp-${g==='#'?'etc':g}"><td colspan="5">${g==='#'?'숫자·기타':g}</td></tr>`; }
     const st=styleById(s.style); n++;
     const title=i===RENAME_I?`<input type="text" id="renameInput" value="${esc(s.title)}" data-i="${i}">`
       :`${mkPkTi(s.title)}${looksUntitled(s.title)?'<span class="need">제목 필요</span>':''}`;
@@ -2926,6 +2929,7 @@ function shAct(a){ const SEL=window.SH_SEL||(window.SH_SEL={}), HID=SET.shHide||
   if(a==='fold'){ const M=ALL.filter(s=>s.melody&&s.melody.length), F=new Set(SET.foldPick||[]); if(!M.length){ window.SH_MSG='고른 노래 가운데 만든 악보(‘악’ 표시)가 없어요. 「악보 만들기」에서 먼저 만들어 주세요.'; renderToc(); return; }
     M.forEach(s=>F.add(s.id)); SET.foldPick=[...F]; try{ saveSettings(); }catch(e){} mkFoldSync(); window.SH_MSG='📲 폴드로 옮기는 중…'; renderToc(); mkFoldPush().then(()=>{ window.SH_MSG=MK.foldMsg||''; renderToc(); }).catch(()=>{}); return; } }
 $('#shToc').addEventListener('click',e=>{
+  { const ah=e.target.closest('tr.arth'); if(ah){ e.stopPropagation(); const k='t:'+ah.dataset.art; ART.open[k]=!ART.open[k]; renderToc(); return; } }
   { const ck=e.target.closest('[data-shsel]'); if(ck){ e.stopPropagation(); const S=window.SH_SEL||(window.SH_SEL={}), id=ck.dataset.shsel; if(S[id]) delete S[id]; else S[id]=1; renderToc(); return; } const ac=e.target.closest('[data-shact]'); if(ac){ e.stopPropagation(); shAct(ac.dataset.shact); return; } }
   const r=e.target.closest('[data-ren]'); if(r){ e.stopPropagation(); RENAME_I=+r.dataset.ren; renderToc(); return; }
   const rr=e.target.closest('[data-reread]'); if(rr){ e.stopPropagation(); readTitles([SHEETS[+rr.dataset.reread]]); return; }
@@ -5710,21 +5714,48 @@ async function carryOpen(id){ carryClose(); const r=await carryTx('readonly',st=
   CARRY.cur=s; MK.id=s.id; MK.done=true; MK.msg=''; return s; }
 async function carryDrop(id){ if(CARRY.cur&&CARRY.cur.id===id){ stopAll(); carryClose(); } await carryTx('readwrite',st=>st.delete(id)).catch(()=>{}); CARRY.idx=carryIdx().filter(x=>x.id!==id); carryIdxSave(); }
 /* 12-09 지킴이님(“노래 제목 옆에 즐겨찾기 표시, 즐겨찾기만 보기, 고치기, 필요 없는 건 삭제”): 옮겨 온 악보 목록 — ★·거르기·찾기·⋯(제목 바꾸기·목록에서 빼기=숨김, 되살릴 수 있음) · 곡 수는 맨 위 · 넓으면 여러 칸 */
+/* 12-09 지킴이님(“악보 보기에만 있는 것을 기타 시종에”): 👤 가수별 목록(가수 이름 접기·펴기, 곡 수) · 🎤 가사로 찾기(읽어 둔 가사·제목은 인터넷 없이, 그 밖은 인터넷이 될 때만) */
+function jkArtist(t){ t=mkPkParse(t).base; const m=t.match(/^(.+?)\s*[(（]([^()（）]+)[)）]\s*$/)||t.match(/^(.+?)\s+-\s+(.+)$/); return m?m[2].trim():''; }
+function jkArtCmp(ti){ return (a,b)=>{ const x=jkArtist(ti(a)), y=jkArtist(ti(b)); return (x==='')-(y==='')||x.localeCompare(y,'ko')||String(ti(a)||'').localeCompare(String(ti(b)||''),'ko',{numeric:true}); }; }
+const ART={open:{}};
+function lyrOpen(){ let b=document.getElementById('lyrBox'); if(!b){ b=document.createElement('div'); b.id='lyrBox'; b.innerHTML=`<div class="lyrin"><div class="lyrt">🎤 가사로 찾기</div><div class="hint" style="font-size:17px">아는 가사 한 줄이나 한두 단어를 적고 <b>찾기</b>를 누르세요.</div><input type="search" id="lyrQ" placeholder="예: 파도가 부서지는 바위섬" autocomplete="off"><div class="lyrbt"><button type="button" class="btn primary" id="lyrGo">🔍 찾기</button><button type="button" class="btn" id="lyrX">✕ 닫기</button></div><div id="lyrRes"></div></div>`; document.body.appendChild(b); } b.hidden=false; const q=document.getElementById('lyrQ'); if(q) q.focus(); }
+function lyrFind(){ const q=String((document.getElementById('lyrQ')||{}).value||'').trim(), R=document.getElementById('lyrRes'); if(!R) return; if(!q){ R.innerHTML=''; return; } const k=q.replace(/\s+/g,'');
+  const A=SHEETS.filter(s=>!s.demo&&Array.isArray(s.melody)&&s.melody.some(n=>n&&n.l)&&s.melody.map(n=>(n&&n.l)||'').join('').replace(/\s+/g,'').includes(k)).slice(0,30);
+  const B=SHEETS.filter(s=>!s.demo&&A.indexOf(s)<0&&matchQuery(String(s.title||''),q)).slice(0,20);
+  let C=0; try{ C=carryIdx().filter(x=>matchQuery(String(x.title||''),q)).length; }catch(e){}
+  const li=L=>L.map(s=>`<button type="button" class="lyrr" data-lyropen="${esc(s.id)}">${mkPkTi(s.title)}</button>`).join('');
+  let h=''; if(A.length) h+=`<div class="lyrh">가사에 이 말이 있는 노래 ${A.length}곡</div>${li(A)}`; if(B.length) h+=`<div class="lyrh">제목·가수에 이 말이 있는 노래 ${B.length}곡</div>${li(B)}`;
+  if(C) h+=`<button type="button" class="lyrr" data-lyrcarry="1">📲 옮겨 온 악보에서 ‘${esc(q)}’ ${C}곡 보기</button>`;
+  if(!A.length&&!B.length&&!C) h+=`<div class="hint" style="font-size:17px">이 기기에 든 악보에서는 못 찾았어요.</div>`;
+  h+=navigator.onLine?`<div class="lyrh">인터넷으로 노래 제목 알아보기</div><button type="button" class="lyrr net" data-lyrnet="1">🌐 인터넷에서 가사로 찾기</button><div class="hint">인터넷에서 제목을 알아낸 뒤, 제목을 찾기 칸에 적으세요.</div>`:`<div class="hint" style="font-size:17px">지금은 인터넷이 없어요. 인터넷이 되면 가사로 노래 제목을 알아볼 수 있어요. 지금은 <b>제목·초성·가수 이름</b>으로 찾아 주세요.</div>`;
+  R.innerHTML=h; }
+document.addEventListener('click',e=>{ const t=e.target; if(!t||!t.closest) return; let b;
+  if(t.closest('[data-lyr]')){ lyrOpen(); return; }
+  if(t.closest('#shArt')){ SET.shArt=!SET.shArt; saveSettings(); renderToc(); return; }
+  const bx=t.closest('#lyrBox'); if(!bx) return;
+  if(t===bx||t.closest('#lyrX')){ bx.hidden=true; return; }
+  if(t.closest('#lyrGo')){ lyrFind(); return; }
+  if(b=t.closest('[data-lyropen]')){ const s=SHEETS.find(x=>x.id===b.dataset.lyropen); bx.hidden=true; if(s){ showTab('sheet'); openView(s); } return; }
+  if(t.closest('[data-lyrcarry]')){ CARRY.q=String(document.getElementById('lyrQ').value||'').trim(); CARRY.f='all'; bx.hidden=true; showTab('mk'); setTimeout(()=>{ try{ const i=document.getElementById('cyQ'); if(i) i.value=CARRY.q; cyDraw(); const l=document.getElementById('cyBar'); if(l) l.scrollIntoView({block:'start'}); }catch(e){} },300); return; }
+  if(t.closest('[data-lyrnet]')){ const q=String(document.getElementById('lyrQ').value||'').trim(); if(q) window.open('https://www.google.com/search?q='+encodeURIComponent('"'+q+'" 가사 노래 제목 가수'),'_blank'); return; } });
+document.addEventListener('keydown',e=>{ if(e.target&&e.target.id==='lyrQ'&&e.key==='Enter'){ e.preventDefault(); lyrFind(); } });
 function cyRows(){ const F=SET.cyFav||{}, H=SET.cyHide||{}, q=CARRY.q||'', f=CARRY.f||'all';
   return carryIdx().filter(x=>(f==='hide'?H[x.id]:!H[x.id])&&(f!=='fav'||F[x.id])&&(!q||matchQuery(String(x.title||''),q))); }
 function cyListHTML(){ const F=SET.cyFav||{}, f=CARRY.f||'all', L=cyRows();
   if(!L.length) return `<div class="hint cynone">${CARRY.q?'찾는 노래가 없어요. 글자를 줄여 보세요.':f==='fav'?'아직 ★ 즐겨찾기가 없어요. 노래 제목 왼쪽의 ☆를 누르면 여기에 모여요.':f==='hide'?'빼 둔 노래가 없어요.':'노래가 없어요.'}</div>`;
-  return L.map(x=>{ const open=CARRY.menu===x.id, id=esc(x.id);
-    return `<div class="cyrow${open?' open':''}"><button type="button" class="cystar${F[x.id]?' on':''}" data-cyfav="${id}" aria-label="즐겨찾기">${F[x.id]?'★':'☆'}</button><button type="button" class="mkci ${x.id===MK.id?'on':''}" data-carry="${id}">${mkPkTi(x.title)}${x.pics?'':' <small>(그림 없음)</small>'}</button><button type="button" class="cymore" data-cymore="${id}" aria-label="고치기·빼기">⋯</button>
+  const AR=f==='art', AC={}; if(AR){ L.forEach(x=>{ const a=jkArtist(x.title)||'가수 모름'; AC[a]=(AC[a]||0)+1; }); L.sort(jkArtCmp(x=>x.title)); } let la=null;
+  return L.map(x=>{ const open=CARRY.menu===x.id, id=esc(x.id); let hd=''; if(AR){ const a=jkArtist(x.title)||'가수 모름', o=!!(CARRY.q||ART.open['c:'+a]); if(a!==la){ la=a; hd=`<button type="button" class="arth${o?' open':''}" data-art="${esc(a)}"><span>${o?'▾':'▸'} 👤 ${esc(a)}</span><small>${AC[a]}곡</small></button>`; } if(!o) return hd; }
+    return hd+`<div class="cyrow${open?' open':''}"><button type="button" class="cystar${F[x.id]?' on':''}" data-cyfav="${id}" aria-label="즐겨찾기">${F[x.id]?'★':'☆'}</button><button type="button" class="mkci ${x.id===MK.id?'on':''}" data-carry="${id}">${mkPkTi(x.title)}${x.pics?'':' <small>(그림 없음)</small>'}</button><button type="button" class="cymore" data-cymore="${id}" aria-label="고치기·빼기">⋯</button>
       ${open?`<div class="cymenu"><input type="text" id="cyRen" value="${esc(x.title||'')}" aria-label="노래 제목"><button type="button" class="cymb" data-cyren="${id}">✎ 제목 바꾸기</button>${f==='hide'?`<button type="button" class="cymb" data-cyunhide="${id}">↩ 목록으로 되살리기</button>`:`<button type="button" class="cymb del" data-cyhide="${id}">🗑 목록에서 빼기</button>`}</div>`:''}</div>`; }).join(''); }
 function cyBarHTML(){ const I=carryIdx(), F=SET.cyFav||{}, H=SET.cyHide||{}, nh=I.filter(x=>H[x.id]).length, nf=I.filter(x=>F[x.id]&&!H[x.id]).length, f=CARRY.f||'all';
   return `<div class="cycnt">옮겨 온 악보 <b>${I.length-nh}</b>곡${nf?` · ★ <b>${nf}</b>곡`:''}</div>
-    <div class="cyf"><button type="button" class="cyfb${f==='all'?' on':''}" data-cyf="all">전체 ${I.length-nh}</button><button type="button" class="cyfb${f==='fav'?' on':''}" data-cyf="fav">★ 즐겨찾기 ${nf}</button>${nh?`<button type="button" class="cyfb${f==='hide'?' on':''}" data-cyf="hide">빼 둔 노래 ${nh}</button>`:''}</div>`; }
+    <div class="cyf"><button type="button" class="cyfb${f==='all'?' on':''}" data-cyf="all">전체 ${I.length-nh}</button><button type="button" class="cyfb${f==='fav'?' on':''}" data-cyf="fav">★ 즐겨찾기 ${nf}</button><button type="button" class="cyfb${f==='art'?' on':''}" data-cyf="art">👤 가수별</button><button type="button" class="cyfb" data-lyr="1">🎤 가사로 찾기</button>${nh?`<button type="button" class="cyfb${f==='hide'?' on':''}" data-cyf="hide">빼 둔 노래 ${nh}</button>`:''}</div>`; }
 function cyDraw(){ const b=document.getElementById('cyBar'), l=document.getElementById('cyList'); if(b) b.innerHTML=cyBarHTML(); if(l) l.innerHTML=cyListHTML(); }
 async function cyRename(id,t){ t=String(t||'').trim(); if(!t) return; const I=carryIdx(), e=I.find(x=>x.id===id); if(!e) return; e.title=t;
   try{ const r=await carryTx('readonly',st=>st.get(id)); if(r){ r.title=t; await carryTx('readwrite',st=>st.put(r)); } }catch(err){}
   I.sort((a,b)=>String(a.title).localeCompare(String(b.title),'ko')); carryIdxSave(); if(CARRY.cur&&CARRY.cur.id===id) CARRY.cur.title=t; CARRY.menu=null; cyDraw(); }
 function cyClick(t){ let b;
+  if(b=t.closest('[data-art]')){ const k='c:'+b.dataset.art; ART.open[k]=!ART.open[k]; cyDraw(); return true; }
   if(b=t.closest('[data-cyfav]')){ const id=b.dataset.cyfav; SET.cyFav=SET.cyFav||{}; if(SET.cyFav[id]) delete SET.cyFav[id]; else SET.cyFav[id]=1; saveSettings(); cyDraw(); return true; }
   if(b=t.closest('[data-cyf]')){ CARRY.f=b.dataset.cyf; CARRY.menu=null; cyDraw(); return true; }
   if(b=t.closest('[data-cymore]')){ CARRY.menu=CARRY.menu===b.dataset.cymore?null:b.dataset.cymore; cyDraw(); return true; }
@@ -5946,19 +5977,21 @@ function mkPkSelHTML(){ const g=(MK.pkG||[]).find(x=>x.key===MK.g); if(!g) retur
 const HEAR={q:'',f:'all'};
 function hearList(){ return SHEETS.filter(x=>!x.demo&&((x.melody&&x.melody.length)||(MADE&&MADE[x.id]))).sort((a,b)=>{ const ga=GROUP_ORDER.indexOf(groupKey(a.title)), gb=GROUP_ORDER.indexOf(groupKey(b.title)); return ga-gb||String(a.title||'').localeCompare(String(b.title||''),'ko',{numeric:true}); }); }
 function hearRows(){ const F=SET.mkFav||{}, P=SET.mkPl||{}; let last='', h=''; const L=hearList().filter(s=>matchQuery(s.title,HEAR.q)&&(HEAR.f!=='fav'||F[mkPkParse(s.title).key]));
-  L.forEach(s=>{ const k=groupKey(s.title), fav=!!F[mkPkParse(s.title).key]; if(k!==last&&!HEAR.q){ last=k; h+=`<div class="mkpkh">${esc(k==='#'?'숫자·기호':k)}</div>`; }
+  const AR=HEAR.f==='art', AC={}; if(AR){ L.forEach(s=>{ const a=jkArtist(s.title)||'가수 모름'; AC[a]=(AC[a]||0)+1; }); L.sort(jkArtCmp(s=>s.title)); }
+  L.forEach(s=>{ const k=AR?(jkArtist(s.title)||'가수 모름'):groupKey(s.title), fav=!!F[mkPkParse(s.title).key]; if(AR){ const o=!!(HEAR.q||ART.open['h:'+k]); if(k!==last){ last=k; h+=`<div class="mkpkh arth${o?' open':''}" data-art="${esc(k)}" role="button" tabindex="0"><span>${o?'▾':'▸'} 👤 ${esc(k)}</span><small>${AC[k]}곡</small></div>`; } if(!o) return; } else if(k!==last&&!HEAR.q){ last=k; h+=`<div class="mkpkh">${esc(k==='#'?'숫자·기호':k)}</div>`; }
     h+=`<div class="mkpr" data-hear="${esc(s.id)}" role="button" tabindex="0"><span class="mkbd ak" title="연주할 수 있는 노래">▶</span><span class="mkpn">${mkPkTi(s.title)}</span>${P[s.id]?'<span class="mkpl">들음</span>':''}<button type="button" class="mkst${fav?' on':''}" data-hearfav="${esc(mkPkParse(s.title).key)}" title="즐겨찾기" aria-label="즐겨찾기">${fav?'★':'☆'}</button></div>`; });
   return h||`<div class="hint" style="padding:14px">${HEAR.q?'‘'+esc(HEAR.q)+'’에 맞는 노래가 없어요.':HEAR.f==='fav'?'아직 별표한 노래가 없어요. 노래 오른쪽 ☆을 누르세요.':'아직 연주할 수 있는 노래가 없어요. 「악보 만들기」에서 먼저 악보를 만들어 주세요.'}</div>`; }
 function renderHear(){ const v=document.getElementById('hearView'); if(!v) return; if(MADE===null&&mkCan()&&!HEAR.ld){ HEAR.ld=1; madeLoad().then(()=>{ if(CUR_TAB==='hear') renderHear(); }); }
   const n=hearList().length, F=SET.mkFav||{}, nf=hearList().filter(s=>F[mkPkParse(s.title).key]).length, chip=(k,t)=>`<button type="button" class="mkpkc${HEAR.f===k?' on':''}" data-hearf="${k}">${t}</button>`;
   v.innerHTML=`<div class="schead"><div class="sctitle">🎧 연주 듣기</div><div class="scsub">노래를 누르면 악보 화면으로 가서 <b>멜로디 + 반주</b>로 바로 들려줘요. 듣는 방법·빠르기는 그 화면 옆 옵션 칸에서 바꿔요.</div></div>
     <div class="mkcard"><div class="mkpk" style="border-top:0;margin-top:0;padding-top:0"><div class="mkpkt">연주할 수 있는 노래 <small>${n}곡 · 가나다 순</small></div>
-    <div class="mkpkbar" style="position:static"><input type="search" id="hearQ" class="mkq" placeholder="🔍 제목 찾기 — 초성만 쳐도 돼요 (예: ㄱㅂㅇ)" value="${esc(HEAR.q)}" autocomplete="off">${chip('all','전체')}${chip('fav','★ 즐겨찾기 '+nf)}</div>
+    <div class="mkpkbar" style="position:static"><input type="search" id="hearQ" class="mkq" placeholder="🔍 제목 찾기 — 초성만 쳐도 돼요 (예: ㄱㅂㅇ)" value="${esc(HEAR.q)}" autocomplete="off">${chip('all','전체')}${chip('fav','★ 즐겨찾기 '+nf)}${chip('art','👤 가수별')}<button type="button" class="mkpkc" data-lyr="1">🎤 가사로 찾기</button></div>
     <div class="mkpkl" id="hearL" style="max-height:none">${hearRows()}</div></div></div>`; }
 async function hearOpen(id){ const s=SHEETS.find(x=>x.id===id); if(!s) return; try{ if(!(s.melody&&s.melody.length)){ if(!MADE) await madeLoad(); if(MADE&&MADE[s.id]) await madeApply(s); } }catch(e){}
   if(!MEL_MODES.includes(MEL_MODE)||MEL_MODE==='step') MEL_MODE='both'; try{ if(!(SET.mkPl=SET.mkPl||{})[s.id]){ SET.mkPl[s.id]=Date.now(); saveSettings(); } }catch(e){}
   showTab('sheet'); openView(s); setTimeout(()=>{ const b=$('#melPlay'); const sv=$('#sheetView'); if(sv) sv.scrollIntoView({block:'start'}); if(b) b.click(); },900); }
 document.addEventListener('click',e=>{ const t=e.target; if(!t.closest||!t.closest('#hearView')) return; const fv=t.closest('[data-hearfav]'); if(fv){ e.stopPropagation(); const k=fv.dataset.hearfav; SET.mkFav=SET.mkFav||{}; if(SET.mkFav[k]) delete SET.mkFav[k]; else SET.mkFav[k]=1; saveSettings(); renderHear(); return; }
+  const ah=t.closest('[data-art]'); if(ah){ const k='h:'+ah.dataset.art; ART.open[k]=!ART.open[k]; const l=document.getElementById('hearL'); if(l) l.innerHTML=hearRows(); return; }
   const fc=t.closest('[data-hearf]'); if(fc){ HEAR.f=fc.dataset.hearf; renderHear(); return; } const r=t.closest('[data-hear]'); if(r) hearOpen(r.dataset.hear); });
 document.addEventListener('input',e=>{ if(e.target&&e.target.id==='hearQ'){ HEAR.q=e.target.value; const l=document.getElementById('hearL'); if(l) l.innerHTML=hearRows(); } });
 function mkPkFit(){ let hb=0; try{ const h=document.querySelector('header'); if(h&&/sticky|fixed/.test(getComputedStyle(h).position)) hb=Math.max(0,Math.round(h.getBoundingClientRect().bottom)); const b=document.querySelector('#mkView .mkpkbar'), l=document.getElementById('mkPkL'); if(hb>innerHeight*.45) hb=0; if(b) b.style.top=hb+'px'; if(l&&b) l.style.maxHeight=Math.max(260,innerHeight-hb-b.offsetHeight-14)+'px'; }catch(e){} return hb; }   /* 목록 = 창에서 맨 위 메뉴 줄만 빼고 가득 */
@@ -6041,7 +6074,13 @@ function renderMk(){ const v=$('#mkView'); if(!v) return; MK.urls.forEach(u=>URL
 .cymenu{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;padding:10px;border:2px solid #ffd24a;border-radius:14px;background:#1d1811}.cymenu input{flex:1 1 100%;font-size:19px;padding:12px;border-radius:10px;border:2px solid var(--line);background:#fffdf5;color:#1d140a;min-width:0}
 .cymb{flex:1 1 140px;font-size:18px;font-weight:800;padding:13px 10px;border-radius:12px;border:2px solid #8fd6c6;background:linear-gradient(180deg,#2fb39a,#127a68);color:#fff;cursor:pointer}.cymb.del{border-color:#f0a48f;background:linear-gradient(180deg,#b5553c,#7c2f1d)}
 .cytop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 4px}.cytop #cyBar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;flex:1 1 320px}.cycnt{font-size:19px;font-weight:700}.cycnt b{font-size:24px;color:#ffd86b}
-.cyf{display:flex;gap:6px;flex-wrap:wrap}.cyfb{font-size:17px;font-weight:800;padding:10px 14px;border-radius:999px;border:2px solid var(--line);background:linear-gradient(90deg,#3a3326,#262019 40%,#262019 60%,#3a3326);color:inherit;cursor:pointer}.cyfb.on{background:linear-gradient(180deg,#ffe27a,#ffc533);color:#2a1d00;border-color:#ffd24a;box-shadow:0 0 12px rgba(255,210,74,.55)}
+.cyf{display:flex;gap:6px;flex-wrap:wrap}.cyfb{font-size:17px;font-weight:800;padding:10px 14px;border-radius:999px;border:2px solid var(--line);background:linear-gradient(90deg,#3a3326,#262019 40%,#262019 60%,#3a3326);color:inherit;cursor:pointer}.arth{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;font-size:20px;font-weight:900;padding:12px 16px;border-radius:12px;border:2px solid rgba(212,175,55,.55);border-left:8px solid #d4af37;background:linear-gradient(90deg,#4a3a18,#2a2118 30%,#241d16);color:#ffe9a8;cursor:pointer}.arth small{font-size:16px;font-weight:800;color:#ffd77a;white-space:nowrap}.arth.open{border-left-color:#ffd24a;background:linear-gradient(90deg,#5c4a1c,#33281a 30%,#2a2118)}
+.mkpkh.arth{position:static;border-radius:0}tr.arth{cursor:pointer}tr.arth td{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:19px;padding:10px 14px;color:#ffe9a8;border-left:8px solid #d4af37}tr.arth td small{font-size:15px;color:#ffd77a;margin-left:12px}
+#lyrBox{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:6vh 3vw;overflow:auto}#lyrBox[hidden]{display:none}
+#lyrBox .lyrin{width:min(640px,94vw);background:#241d16;border:2px solid #d4af37;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:10px}#lyrBox .lyrt{font-size:26px;font-weight:900;color:#ffe9a8}
+#lyrQ{font:inherit;font-size:22px;padding:14px;border-radius:12px;border:2px solid #d4af37;background:#fffbea;color:#2a1d00;width:100%;box-sizing:border-box}#lyrBox .lyrbt{display:flex;gap:10px;flex-wrap:wrap}#lyrBox .lyrbt .btn{font-size:20px;padding:12px 20px;flex:1 1 140px}
+#lyrBox .lyrh{font-size:17px;font-weight:900;color:#ffd77a;margin-top:8px}#lyrBox .lyrr{display:block;width:100%;text-align:left;font:inherit;font-size:20px;font-weight:800;padding:12px 14px;margin-top:6px;border-radius:12px;border:2px solid var(--line);background:linear-gradient(90deg,#3a3326,#262019 40%,#262019 60%,#3a3326);color:inherit;cursor:pointer}#lyrBox .lyrr.net{border-color:#6fb3ff;color:#d6ebff}
+.cyfb.on{background:linear-gradient(180deg,#ffe27a,#ffc533);color:#2a1d00;border-color:#ffd24a;box-shadow:0 0 12px rgba(255,210,74,.55)}
 #cyQ{flex:1 1 260px;font-size:19px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#fffdf5;color:#1d140a;min-width:0}.cynone{grid-column:1/-1;font-size:18px;padding:14px}.mkfgot{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.mkfgot span{padding:4px 10px;border-radius:10px;border:2px solid #ffd24a;font-size:16px;word-break:keep-all}.mkpush{font-size:21px;font-weight:900;padding:14px 22px}.mkfi{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--panel2);border:1.5px solid #8a6a3c;cursor:pointer;font-size:17px;word-break:keep-all}.mkfi input{width:28px;height:28px;flex:0 0 28px;accent-color:#ffc533}.mkfi:has(input:checked){background:linear-gradient(90deg,rgba(255,200,90,.35),var(--panel2) 60%);border-color:#ffd24a}`; document.head.appendChild(st);
  STORE_READY.then(()=>madeLoad()).then(()=>{ if(CUR_TAB==='mk') renderMk(); try{ if(MADE&&document.querySelector('table.toc')) renderToc(); }catch(e){} });   /* 저장소가 준비되기 전에 그리면 ‘이 기기에서는 못 읽음’으로 보였음 */
  document.addEventListener('change',e=>{ const t=e.target; if(!t) return;
@@ -9540,5 +9579,5 @@ nav button[data-tab="hear"]:not(.on){background:linear-gradient(180deg,#2fb39a,#
 </style><!--/JKLUX-->
 <script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><!--지킴이 로고(12-06): 노트북에만 있는 파일 — 휴대폰에선 그냥 안 보임--></body>
 </html>
-<!--JKV1 v=20261209111830-->
+<!--JKV1 v=20261209112449-->
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
