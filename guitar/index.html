@@ -1251,7 +1251,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // ================= 설정 (이 기기에 저장) =================
 // sheetFit: 'width' 가로 꽉 차게 | 'screen' 한 화면에 다 보기 | 'zoom' 직접 크기(sheetZoom %)
 // order/hidden: 메뉴 순서·숨김, custom: 내가 추가한 항목, level: 작곡 난이도(1~3)
-const APP_VERSION='26.12.09 11:45';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
+const APP_VERSION='26.12.09 11:51';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
 try{ document.getElementById('appVer').textContent=APP_VERSION.startsWith('__')?'개발판':'v'+APP_VERSION; }catch(e){}
 const SETTINGS_KEY='gs_settings';
 const SET={sheetFit:'width',sheetZoom:100,order:[],hidden:[],custom:[],level:1};
@@ -3685,7 +3685,7 @@ function playMelody(mel,bpm,from){ from=Math.max(0,Math.min((mel||[]).length-1,f
     if(AP){ while(kp<AP.length&&AP[kp].t<lim){ accPlay(AP[kp],abus,spb); kp++; } }
     else { while(true){ const tt=t0+pb*spb+ka*sd; if(tt>=lim||tt>=end-1e-6) break; if(tt>=tS-1e-6){ const cn=chordAtT(tt), c=cn&&chordFr(cn); if(c) playSlot(Pt.slots[((ka%n)+n)%n],c.fr,tt,abus); } ka++; } }
     if(km<mel.length||(OB&&ko<OB.mel.length)||(AP?kp<AP.length:t0+pb*spb+ka*sd<end)) timers.push(setTimeout(sched,80)); };
-  try{ window.MEL_VIS={sess,AP,T0:t0+pbB*spb,B:BT,spb,chordAtT,OB,obS,end:Math.max(end,obEnd)}; alStart(); }catch(e){}   /* 12-09 반주 타브·지판 불빛(그림만 — 위에서 계산한 것을 보여 주기만 함) */
+  try{ window.MEL_VIS={sess,AP,T0:t0+pbB*spb,B:BT,spb,chordAtT,OB,obS,end:Math.max(end,obEnd),nch:new Set(mel.filter(n=>n.c).map(n=>n.c)).size}; alStart(); }catch(e){}   /* 12-09 반주 타브·지판 불빛(그림만 — 위에서 계산한 것을 보여 주기만 함) */
   sched();
   const chips=[...document.querySelectorAll('#vwMel .mn')]; let last=-1;
   const tick=()=>{ if(sess!==SESSION) return;   // 멈추면 주황 동그라미는 그 자리에 남김(그 음을 바로 고칠 수 있게)
@@ -3823,10 +3823,16 @@ function alFret(nm,fr){ const W=220,H=98,nx=40,fw=34,ys=r=>16+r*13; const ps=(fr
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}</svg>`; }
 function alHide(){ const b=document.getElementById('accLive'); if(b) b.hidden=true; AL.k=null; AL.sig=''; }
 function alStart(){ cancelAnimationFrame(AL.raf); AL.k=null; AL.sig=''; AL.raf=requestAnimationFrame(alTick); }
-function alTick(){ const V=window.MEL_VIS; if(!V||V.sess!==SESSION||SET.accLive===false){ alHide(); return; }
+/* 12-09 지킴이님(“처음부터 끝까지 코드가 A — 이런 건 하지 마”, “악보를 가려 — 작게, 옮길 수 있게”): 악보에서 읽은 코드가 3가지 미만이면(코드를 못 읽은 악보) 아예 안 보여 줌 · 작게 · 끌어서 옮김 · ✕로 끔 */
+(()=>{ let dr=null; document.addEventListener('pointerdown',e=>{ const b=e.target.closest&&e.target.closest('#accLive'); if(!b) return; if(e.target.closest('.alx')){ SET.accLive=false; try{ saveSettings(); }catch(_){} alHide(); const m=document.querySelector('[data-mf="alive"]'); if(m){ m.classList.remove('on'); m.lastChild.textContent='반주 타브·지판 보기 끔'; } e.preventDefault(); return; }
+    const r=b.getBoundingClientRect(); dr={dx:e.clientX-r.left,dy:e.clientY-r.top}; e.preventDefault(); },true);
+  document.addEventListener('pointermove',e=>{ if(!dr) return; const b=document.getElementById('accLive'); if(!b) return; AL.pos={x:Math.max(0,Math.min(innerWidth-60,e.clientX-dr.dx)),y:Math.max(0,Math.min(innerHeight-40,e.clientY-dr.dy))}; alPlace(b); },true);
+  document.addEventListener('pointerup',()=>{ dr=null; },true); })();
+function alPlace(b){ if(AL.pos){ b.style.left=AL.pos.x+'px'; b.style.top=AL.pos.y+'px'; b.style.transform='none'; } }
+function alTick(){ const V=window.MEL_VIS; if(!V||V.sess!==SESSION||SET.accLive===false||!(V.nch>=3)){ alHide(); return; }
   const now=AC.currentTime; if(now>V.end+0.3){ alHide(); return; }
   const G=melGain(MEL_MODE), showA=G.a>0, showO=G.o>0&&!!V.OB; if(!showA&&!showO){ alHide(); AL.raf=requestAnimationFrame(alTick); return; }
-  let box=document.getElementById('accLive'); if(!box){ box=document.createElement('div'); box.id='accLive'; box.innerHTML='<div class="alf" id="alF"></div><div class="alt" id="alT"></div>'; document.body.appendChild(box); }
+  let box=document.getElementById('accLive'); if(!box){ box=document.createElement('div'); box.id='accLive'; box.innerHTML='<button type="button" class="alx" aria-label="닫기">✕</button><div class="alf" id="alF"></div><div class="alt" id="alT"></div>'; document.body.appendChild(box); } alPlace(box);
   const len=V.B*V.spb, k=Math.floor((now-V.T0)/len+1e-6), bs=V.T0+k*len, ch=V.chordAtT(now)||'', sig=k+'|'+ch+'|'+(showA?1:0)+(showO?1:0);
   if(sig!==AL.sig){ AL.sig=sig; AL.ei=-2; AL.oi=-2; const f=ch&&chordFr(ch), fr=f?f.fr:null;
     AL.A=showA&&V.AP?V.AP.filter(e=>e.t>=bs-0.03&&e.t<bs+len-0.03&&e.n&&e.n.length).map(e=>({t:e.t,b:(e.t-bs)/V.spb,pos:alPos(fr,e.n),st:e.st,mu:e.mu,sc:e.sc})):[];
@@ -9255,12 +9261,13 @@ html.nosv [data-svopen]{display:none!important}
 #gvCS .gvpts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}#gvCS .gvpt{background:#2a2319;border:1px solid #5d4a2c;border-radius:10px;padding:6px;min-width:0}#gvCS .gvpth{display:flex;align-items:center;gap:6px;margin-bottom:4px}#gvCS .gvpth b{flex:1;font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gvCS .gvpth .gvb{flex:0 0 auto;padding:4px 10px}#gvCS .gvpt svg{width:100%;height:auto;display:block}
 #gvCS .gvcsn{font-size:14px;color:#bdb5a3}
 @media (max-width:820px){#gvCS{right:8px;bottom:calc(var(--gb,120px) + 8px);max-height:40vh}}
-#accLive{position:fixed;left:50%;transform:translateX(-50%);top:6px;z-index:9050;display:flex;gap:8px;align-items:stretch;width:min(760px,calc(100vw - 12px));max-height:19vh;padding:6px 8px;background:rgba(30,24,17,.96);border:2px solid #d4af37;border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,.55);pointer-events:none;box-sizing:border-box}#accLive[hidden]{display:none}
-#accLive .alf{flex:0 0 30%;min-width:0;display:flex}#accLive .alt{flex:1 1 0;min-width:0;display:flex;gap:6px;align-items:center}#accLive svg{width:100%;height:100%;max-height:calc(19vh - 16px);display:block;min-width:0}
+#accLive{position:fixed;left:50%;transform:translateX(-50%);top:6px;z-index:9050;display:flex;gap:8px;align-items:stretch;width:min(480px,calc(100vw - 12px));max-height:13vh;padding:4px 30px 4px 6px;background:rgba(30,24,17,.96);border:2px solid #d4af37;border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.55);cursor:move;touch-action:none;user-select:none;box-sizing:border-box}
+#accLive .alx{position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;border:1px solid #b9a06a;background:#3b2a17;color:#ffe9a8;font-size:13px;font-weight:900;cursor:pointer;padding:0}#accLive[hidden]{display:none}
+#accLive .alf{flex:0 0 30%;min-width:0;display:flex}#accLive .alt{flex:1 1 0;min-width:0;display:flex;gap:6px;align-items:center}#accLive svg{width:100%;height:100%;max-height:calc(13vh - 12px);display:block;min-width:0;pointer-events:none}
 #accLive .aln{font-size:15px;font-weight:800;color:#ffe9a8;padding:6px}
 .alc .alr{fill:#1b150d}.alc text{fill:#fff3d6}.alc .ala{fill:#e8b25c}.alc.a.on .alr{fill:#ffd24a}.alc.a.on text{fill:#2a1d00}.alc.o.on .alr{fill:#5fd3c0}.alc.o.on text{fill:#06241f}
 .als.on{stroke:#ffd24a!important;stroke-width:4!important}.als.on2{stroke:#5fd3c0!important;stroke-width:4!important}.alp{fill:transparent}.alp.on{fill:#ffd24a}.alp.on2{fill:#5fd3c0}
-@media (max-width:520px){#accLive{max-height:24vh}#accLive .alf{flex-basis:36%}#accLive .alt{flex-direction:column;gap:2px}#accLive svg{max-height:calc(12vh - 8px)}}
+@media (max-width:520px){#accLive{max-height:20vh}#accLive .alf{flex-basis:36%}#accLive .alt{flex-direction:column;gap:2px}#accLive svg{max-height:calc(12vh - 8px)}}
 .btn.svopen{background:linear-gradient(135deg,#ffd76a,#e2a53a)!important;color:#2a1a00!important;border:2px solid #fff3c4!important;font-weight:900!important;font-size:18px!important;padding:10px 20px!important;border-radius:14px!important;box-shadow:0 0 12px rgba(255,210,90,.55)!important}
 </style>
 <script>
@@ -9660,5 +9667,5 @@ nav button[data-tab="hear"]:not(.on){background:linear-gradient(180deg,#2fb39a,#
 </style><!--/JKLUX-->
 <script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><!--지킴이 로고(12-06): 노트북에만 있는 파일 — 휴대폰에선 그냥 안 보임--></body>
 </html>
-<!--JKV1 v=20261209114610-->
+<!--JKV1 v=20261209115141-->
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
