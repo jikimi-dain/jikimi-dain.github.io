@@ -1251,7 +1251,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // ================= 설정 (이 기기에 저장) =================
 // sheetFit: 'width' 가로 꽉 차게 | 'screen' 한 화면에 다 보기 | 'zoom' 직접 크기(sheetZoom %)
 // order/hidden: 메뉴 순서·숨김, custom: 내가 추가한 항목, level: 작곡 난이도(1~3)
-const APP_VERSION='26.12.09 11:53';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
+const APP_VERSION='26.12.09 12:01';   // 배포할 때 update_all.ps1이 날짜·시각으로 바꿔 넣음
 try{ document.getElementById('appVer').textContent=APP_VERSION.startsWith('__')?'개발판':'v'+APP_VERSION; }catch(e){}
 const SETTINGS_KEY='gs_settings';
 const SET={sheetFit:'width',sheetZoom:100,order:[],hidden:[],custom:[],level:1};
@@ -2903,10 +2903,10 @@ function renderToc(){
     const title=i===RENAME_I?`<input type="text" id="renameInput" value="${esc(s.title)}" data-i="${i}">`
       :`${mkPkTi(s.title)}${looksUntitled(s.title)?'<span class="need">제목 필요</span>':''}`;
     /* 12-07 지킴이님(“코드·주법·제목 다시 읽기는 쓸모없어 — 제목만 4~5칸으로, 앞에 선택 칸”) */
-    html+=`<tr class="row${SEL[s.id]?' sel':''}" data-i="${i}"><td class="ck"><button type="button" class="mkck" data-shsel="${esc(s.id)}" aria-label="고르기"></button></td><td class="no">${n}</td><td class="t">${title}</td><td class="m">${mkIsMade(s)||(s.melody&&s.melody.length)?'<span class="mkbd ak" title="악보를 만든 노래">악</span>':''}${FAV[mkPkParse(s.title).key]?'<span class="mkpm st" title="즐겨찾기">★</span>':''}${FPK.has(s.id)?'<span class="mkpm" title="폴드로 옮길 노래">📲</span>':''}</td></tr>`;
+    html+=`<tr class="row${SEL[s.id]?' sel':''}" data-i="${i}"><td class="ck"><button type="button" class="mkck" data-shsel="${esc(s.id)}" aria-label="고르기"></button></td><td class="no">${n}</td><td class="t">${title}</td><td class="m"><span class="shrb">${mkIsMade(s)||(s.melody&&s.melody.length)?'<span class="shmade" title="연주 듣기가 되는 노래 (악보를 읽어 둔 노래)">🎵 연주</span>':''}${FPK.has(s.id)?'<span class="mkpm" title="폴드로 옮길 노래">📲</span>':''}<button type="button" class="shb st${FAV[mkPkParse(s.title).key]?' on':''}" data-shfav="${esc(mkPkParse(s.title).key)}" title="즐겨찾기" aria-label="즐겨찾기">${FAV[mkPkParse(s.title).key]?'★':'☆'}</button>${Store.canWrite?`<button type="button" class="shb" data-shren="${i}" title="제목 고치기" aria-label="제목 고치기">✏</button>`:''}<button type="button" class="shb del" data-shhide="${esc(s.id)}" title="목록에서 빼기 (악보는 지워지지 않고, 되돌릴 수 있어요)" aria-label="목록에서 빼기">🗑</button></span></td></tr>`;
   }
   const nSel=rows.filter(x=>SEL[x.s.id]).length, dis=nSel?'':'disabled';
-  $('#shToc').innerHTML=`<div class="hint" style="font-size:16px;margin:4px 0"><b>노래 이름</b>을 누르면 악보가 열려요. 앞의 <b>네모 칸</b>으로 여러 곡을 고른 뒤 아래 단추로 한꺼번에 — <b>★ 즐겨찾기</b>: 별표 붙임(다시 누르면 뗌) · <b>📲 폴드로</b>: 만든 악보(‘악’ 표시)만 옮김 · <b>➖ 목록에서 빼기</b>: 이 목록에서만 숨김(악보는 지워지지 않아요) · <b>✏ 제목 고치기</b>: 한 곡만 골랐을 때.</div>
+  $('#shToc').innerHTML=`<div class="hint" style="font-size:16px;margin:4px 0"><b>노래 이름</b>을 누르면 악보가 열려요. 앞의 <b>네모 칸</b>으로 여러 곡을 고른 뒤 아래 단추로 한꺼번에 — <b>★ 즐겨찾기</b>: 별표 붙임(다시 누르면 뗌) · <b>📲 폴드로</b>: 연주 듣기가 되는 노래(🎵 연주 표시)만 옮김 · 줄 오른쪽 <b>☆</b> 즐겨찾기 · <b>✏</b> 제목 고치기 · <b>🗑</b> 목록에서 빼기(되돌릴 수 있어요) · <b>➖ 목록에서 빼기</b>: 이 목록에서만 숨김(악보는 지워지지 않아요) · <b>✏ 제목 고치기</b>: 한 곡만 골랐을 때.</div>
     <div class="mkacts"><button type="button" class="mkab" data-shact="all">${nSel&&nSel===rows.length?'☐ 모두 풀기':'☑ 모두 고르기'}</button><span class="mkan">고른 노래 <b>${nSel}</b>곡</span><button type="button" class="mkab go" data-shact="fav" ${dis}>★ 즐겨찾기</button>${mkCan()?`<button type="button" class="mkab go" data-shact="fold" ${dis}>📲 폴드로 옮기기</button>`:''}<button type="button" class="mkab go" data-shact="hide" ${dis}>➖ 목록에서 빼기</button>${Store.canWrite?`<button type="button" class="mkab go" data-shact="ren" ${nSel===1?'':'disabled'}>✏ 제목 고치기</button>`:''}${nHid?`<button type="button" class="mkab" data-shact="unhide">↩ 뺀 노래 ${nHid}곡 되돌리기</button>`:''}</div>${window.SH_MSG?`<div class="mkprog">${window.SH_MSG}</div>`:''}
     <div class="tocwrap"><table class="toc"><thead><tr><th></th><th>#</th><th>제목 (가나다순)</th><th></th></tr></thead><tbody>${html}</tbody></table></div>`;
   $('#shJump').innerHTML=groups.map(g=>`<button type="button" data-g="${g==='#'?'etc':g}">${g==='#'?'#':g}</button>`).join('');
@@ -2930,7 +2930,13 @@ function shAct(a){ const SEL=window.SH_SEL||(window.SH_SEL={}), HID=SET.shHide||
     M.forEach(s=>F.add(s.id)); SET.foldPick=[...F]; try{ saveSettings(); }catch(e){} mkFoldSync(); window.SH_MSG='📲 폴드로 옮기는 중…'; renderToc(); mkFoldPush().then(()=>{ window.SH_MSG=MK.foldMsg||''; renderToc(); }).catch(()=>{}); return; } }
 $('#shToc').addEventListener('click',e=>{
   { const ah=e.target.closest('tr.arth'); if(ah){ e.stopPropagation(); const k='t:'+ah.dataset.art; ART.open[k]=!ART.open[k]; renderToc(); return; } }
-  { const ck=e.target.closest('[data-shsel]'); if(ck){ e.stopPropagation(); const S=window.SH_SEL||(window.SH_SEL={}), id=ck.dataset.shsel; if(S[id]) delete S[id]; else S[id]=1; renderToc(); return; } const ac=e.target.closest('[data-shact]'); if(ac){ e.stopPropagation(); shAct(ac.dataset.shact); return; } }
+  { const rb=e.target.closest('[data-shfav],[data-shren],[data-shhide]'); if(rb){ e.stopPropagation(); /* 12-09 지킴이님: 줄마다 바로 ★·✏·🗑 */
+      if(rb.dataset.shfav!=null){ const k=rb.dataset.shfav; SET.mkFav=SET.mkFav||{}; if(SET.mkFav[k]) delete SET.mkFav[k]; else SET.mkFav[k]=1; saveSettings(); renderToc(); }
+      else if(rb.dataset.shren!=null){ RENAME_I=+rb.dataset.shren; renderToc(); }
+      else { const id=rb.dataset.shhide, s=SHEETS.find(x=>x.id===id); (SET.shHide=SET.shHide||{})[id]=1; saveSettings(); window.SH_MSG=`「${esc((s&&s.title)||'')}」을(를) 목록에서 뺐어요. 악보는 지워지지 않았어요 — <button type="button" class="mkab" data-shundo="${esc(id)}">↩ 되돌리기</button>`; renderToc(); }
+      return; }
+    const un=e.target.closest('[data-shundo]'); if(un){ e.stopPropagation(); if(SET.shHide) delete SET.shHide[un.dataset.shundo]; saveSettings(); window.SH_MSG=''; renderToc(); return; }
+    const ck=e.target.closest('[data-shsel]'); if(ck){ e.stopPropagation(); const S=window.SH_SEL||(window.SH_SEL={}), id=ck.dataset.shsel; if(S[id]) delete S[id]; else S[id]=1; renderToc(); return; } const ac=e.target.closest('[data-shact]'); if(ac){ e.stopPropagation(); shAct(ac.dataset.shact); return; } }
   const r=e.target.closest('[data-ren]'); if(r){ e.stopPropagation(); RENAME_I=+r.dataset.ren; renderToc(); return; }
   const rr=e.target.closest('[data-reread]'); if(rr){ e.stopPropagation(); readTitles([SHEETS[+rr.dataset.reread]]); return; }
   if(e.target.closest('input')) return;
@@ -9250,6 +9256,15 @@ html body .jkws.jkws .jkws-pt{flex-basis:100%;font-size:14px;color:#e8e2d0}
 #svWrap .svbar button{font:inherit;font-weight:800;font-size:15px;padding:6px 14px;border-radius:10px;border:2px solid #e2b55a;background:#3a3020;color:#ffe2a0;cursor:pointer}
 #svWrap .svbar b{color:#ffd98a;font-size:15px}
 html.nosv [data-svopen]{display:none!important}
+.toc td.m .shrb{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:nowrap}
+html #shToc table.toc tr.row{display:grid!important;grid-template-columns:40px minmax(0,1fr);align-items:center}
+html #shToc table.toc tr.row td.ck{grid-row:1/3;grid-column:1}html #shToc table.toc tr.row td.t{grid-column:2;padding-bottom:1px}
+html #shToc table.toc tr.row td.m{grid-column:2;justify-content:flex-end;padding:0 6px 5px 4px}
+.shmade{flex:0 0 auto;font-size:12.5px;font-weight:800;white-space:nowrap;padding:3px 7px;border-radius:999px;background:#fff6d6;border:1.5px solid #d4af37;color:#5a3a00}
+.shb{font:inherit;flex:0 0 40px;width:40px;height:32px;border-radius:10px;border:1.5px solid #b9a06a;background:linear-gradient(180deg,#fbf6e6,#e9dfc2);color:#3a2a10;font-size:19px;line-height:1;cursor:pointer;padding:0}
+.shb.st{font-size:22px}.shb.st.on{background:linear-gradient(180deg,#ffe27a,#ffc533);border-color:#ffd24a;box-shadow:0 0 10px rgba(255,210,74,.7);color:#2a1d00}
+.shb.del{border-color:#c98c7a;background:linear-gradient(180deg,#fdeee8,#f1cfc4)}
+@media (max-width:520px){.shb{flex-basis:34px;width:34px;height:34px}.shmade{font-size:11.5px;padding:2px 5px}}
 /* 12-09 지킴이님(“코드 잡는 그림이 너무 크고 한 줄에 하나씩이라 너무 길어 — 작게, 옆으로 여러 칸”): 한 줄에 여러 코드 */
 #sheetView .chordvs{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;align-items:start}
 #sheetView .chordrow{padding:8px;min-width:0}#sheetView .chordrow h4{font-size:19px;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sheetView .chordrow h4 .qlabel{font-size:12px}
@@ -9668,5 +9683,5 @@ nav button[data-tab="hear"]:not(.on){background:linear-gradient(180deg,#2fb39a,#
 </style><!--/JKLUX-->
 <script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><!--지킴이 로고(12-06): 노트북에만 있는 파일 — 휴대폰에선 그냥 안 보임--></body>
 </html>
-<!--JKV1 v=20261209115314-->
+<!--JKV1 v=20261209120159-->
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
