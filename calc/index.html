@@ -45458,4 +45458,24 @@ document.head.appendChild(css);
 </body>
 </html>
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
-<style>/* 🧮 계산기가 화면 가득, 떠 있는 단추 숨김 */.tp-card.tp-calc.tp-pop{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;transform:none!important;z-index:99990!important;overflow:auto!important;border-radius:0!important}html body #vnFab.vn-fab,html body .jk-nav,html body .jk-sbtop{visibility:hidden!important;pointer-events:none!important}</style><script>/* 🧮 계산기만 */(function(){function op(){var p=document.querySelector('.tp-card.tp-calc.tp-pop');if(!p&&typeof vnCard==='function'){try{vnCard('tp-calc')}catch(e){}}}var n=0,t=setInterval(function(){op();if(++n>40)clearInterval(t)},250);setInterval(op,800);document.title='지킴이 계산기'})()</script>
+<style>/* 🧮 계산기만 · 떠 있는 단추 숨김 */
+html body #vnFab.vn-fab,html body .jk-nav,html body .jk-sbtop{visibility:hidden!important;pointer-events:none!important}
+html body{background:#0f1116!important}
+html body .tp-card.tp-calc.tp-pop{position:fixed!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;margin:0!important;z-index:99990!important;overflow:auto!important;max-width:none!important;max-height:none!important;box-shadow:0 10px 40px rgba(0,0,0,.6)!important}
+html.cz-f body .tp-card.tp-calc.tp-pop{top:calc(56px / var(--pz,1))!important;bottom:0!important;width:calc(100vw / var(--pz,1))!important;height:auto!important;border-radius:0!important}
+html.cz-l body .tp-card.tp-calc.tp-pop{top:calc(60px / var(--pz,1))!important;bottom:calc(12px / var(--pz,1))!important;width:calc(min(820px,100vw) / var(--pz,1))!important;height:auto!important;border-radius:18px!important}
+html.cz-m body .tp-card.tp-calc.tp-pop{top:calc(60px / var(--pz,1))!important;bottom:auto!important;width:calc(min(560px,100vw) / var(--pz,1))!important;height:calc(min(760px,100vh - 72px) / var(--pz,1))!important;border-radius:18px!important}
+html.cz-s body .tp-card.tp-calc.tp-pop{top:calc(60px / var(--pz,1))!important;bottom:auto!important;width:calc(min(380px,100vw) / var(--pz,1))!important;height:calc(min(560px,100vh - 72px) / var(--pz,1))!important;border-radius:18px!important}
+html,html body{overflow:hidden!important}
+html body::before{content:"";position:fixed;left:0;top:0;right:0;bottom:0;background:#14161c;z-index:99980;pointer-events:none}
+html body #tpBack .jk-lnav{visibility:hidden!important;pointer-events:none!important}
+#czBar{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99995;display:flex;gap:6px;font:600 17px 'Malgun Gothic',sans-serif}
+#czBar button{min-width:64px;height:40px;border-radius:12px;border:1.5px solid #8a8f9c;background:linear-gradient(90deg,#3a3f4b,#2a2e37,#3a3f4b);color:#e8e8ee;font:inherit;cursor:pointer}
+#czBar button.on{background:#ffd84a;border-color:#ffe98a;color:#222;box-shadow:0 0 12px rgba(255,216,74,.7)}
+</style><script>/* 🧮 계산기만 + 크기 고르기 (기기마다 기억) */(function(){
+var K='jkCalcSize',S=[['s','작게'],['m','보통'],['l','크게'],['f','꽉']];
+var cur=localStorage.getItem(K)||(Math.min(innerWidth,innerHeight)<600?'f':'m');
+function set(z){cur=z;try{localStorage.setItem(K,z)}catch(e){}var c=document.documentElement.classList;S.forEach(function(s){c.remove('cz-'+s[0])});c.add('cz-'+z);var b=document.getElementById('czBar');if(b)[].forEach.call(b.children,function(x){x.className=x.dataset.z===z?'on':''})}
+function bar(){if(document.getElementById('czBar')||!document.body)return;var b=document.createElement('div');b.id='czBar';S.forEach(function(s){var x=document.createElement('button');x.type='button';x.dataset.z=s[0];x.textContent=s[1];x.onclick=function(){set(s[0])};b.appendChild(x)});document.body.appendChild(b);set(cur)}
+function op(){bar();try{var w=document.querySelector('main.wrap');document.documentElement.style.setProperty('--pz',w?(parseFloat(getComputedStyle(w).zoom)||1):1)}catch(e){}var p=document.querySelector('.tp-card.tp-calc.tp-pop');if(!p&&typeof vnCard==='function'){try{vnCard('tp-calc')}catch(e){}}}
+set(cur);var n=0,t=setInterval(function(){op();if(++n>40)clearInterval(t)},250);setInterval(op,800);document.title='지킴이 계산기'})()</script>
