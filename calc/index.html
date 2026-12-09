@@ -45459,7 +45459,7 @@ document.head.appendChild(css);
 </html>
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
 <style>/* 🧮 계산기만 · 떠 있는 단추 숨김 */
-html body #vnFab.vn-fab,html body .jk-nav,html body .jk-sbtop{visibility:hidden!important;pointer-events:none!important}
+html body #vnFab.vn-fab,html body .jk-nav,html body .jk-sbtop,html body #jkfc,html body #jkfcP,html body #jkfcR{visibility:hidden!important;pointer-events:none!important}
 html body{background:#0f1116!important}
 html body .tp-card.tp-calc.tp-pop{position:fixed!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;margin:0!important;z-index:99990!important;overflow:auto!important;max-width:none!important;max-height:none!important;box-shadow:0 10px 40px rgba(0,0,0,.6)!important}
 html.cz-f body .tp-card.tp-calc.tp-pop{top:calc(56px / var(--pz,1))!important;bottom:0!important;width:calc(100vw / var(--pz,1))!important;height:auto!important;border-radius:0!important}
