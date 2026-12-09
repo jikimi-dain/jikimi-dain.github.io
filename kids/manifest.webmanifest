@@ -1,0 +1,21 @@
+{
+    "display":  "standalone",
+    "icons":  [
+                  {
+                      "type":  "image/png",
+                      "sizes":  "192x192",
+                      "src":  "icon-192.png"
+                  },
+                  {
+                      "type":  "image/png",
+                      "sizes":  "512x512",
+                      "src":  "icon-512.png"
+                  }
+              ],
+    "background_color":  "#16181d",
+    "theme_color":  "#2f6b3a",
+    "name":  "다인 놀이터",
+    "start_url":  "./",
+    "scope":  "./",
+    "short_name":  "다인 놀이터"
+}
