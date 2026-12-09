@@ -1,29 +1,16 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>방하착 프로그램 모음</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-512.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<style>:root{color-scheme:dark}html,body{margin:0;height:100%;background:#16181d;color:#f2f2f2;font-family:-apple-system,"Malgun Gothic",sans-serif}
-#lk{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
-.bx{width:min(440px,100%);background:#1f232b;border:2px solid #c9a227;border-radius:22px;padding:26px 22px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-.bx h1{margin:0 0 6px;font-size:28px;color:#ffd76a}.bx p{margin:6px 0 16px;font-size:17px;color:#ccc}
-.bx input[type=password]{width:100%;box-sizing:border-box;font-size:24px;padding:14px 16px;border-radius:14px;border:2px solid #4a5263;background:#11141a;color:#fff;text-align:center;letter-spacing:4px}
-.bx label{display:flex;gap:10px;align-items:center;justify-content:center;margin:14px 0;font-size:18px}.bx label input{width:26px;height:26px}
-.bx button{width:100%;font-size:24px;font-weight:800;padding:14px;border:0;border-radius:14px;background:linear-gradient(180deg,#ffe066,#f2b705);color:#2b1d00}
-.er{color:#ff8787;font-size:18px;min-height:26px;margin-top:10px;font-weight:700}</style></head>
-<body><div id="lk" hidden><form class="bx" id="lf" autocomplete="off"><h1>🔒 방하착 프로그램 모음</h1><p>암호를 넣어 주세요</p>
-<input type="password" id="pw" inputmode="text" autocomplete="current-password" placeholder="암호"><label><input type="checkbox" id="rm" checked> 이 기기에서 기억하기</label>
-<button type="submit">열기</button><div class="er" id="er"></div></form></div>
-<script>(()=>{ /* 이름이 밖에 남으면 풀린 프로그램의 이름과 부딪혀(같은 창) — 모두 이 안에만 */
-const P={s:'0iUjhM0WbxBZBqv2w2v53Q==',i:200000,v:'oL9HZj87Aypus0lRDk9qhA==',m:'q81wi0sjfN5iUmNp3zO/ysLLh4L05iLSqLf7NkaUm1I='},CT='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';
-const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
-const u64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
-async function derive(pw){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64(P.s),iterations:P.i,hash:'SHA-256'},k,512))}
-async function unlock(raw){const iv=b64(P.v),ct=b64(CT),all=new Uint8Array(16+ct.length);all.set(iv,0);all.set(ct,16);
- const mk=await crypto.subtle.importKey('raw',raw.slice(32,64),{name:'HMAC',hash:'SHA-256'},false,['verify']);if(!await crypto.subtle.verify('HMAC',mk,b64(P.m),all))return false;
- const ek=await crypto.subtle.importKey('raw',raw.slice(0,32),'AES-CBC',false,['decrypt']);const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-CBC',iv},ek,ct));
- document.open();document.write(html);document.close();return true}
-(async()=>{let saved=null;try{saved=localStorage.getItem('jkLock')}catch(e){}
- if(saved){try{if(await unlock(b64(saved)))return}catch(e){}try{localStorage.removeItem('jkLock')}catch(e){}}
- document.getElementById('lk').hidden=false;const pw=document.getElementById('pw');setTimeout(()=>pw.focus(),200);
- document.getElementById('lf').addEventListener('submit',async ev=>{ev.preventDefault();const er=document.getElementById('er');er.textContent='여는 중…';
-  const keep=document.getElementById('rm').checked;
-  try{const raw=await derive(pw.value);if(await unlock(raw)){try{if(keep)localStorage.setItem('jkLock',u64(raw))}catch(e){}return}er.textContent='암호가 달라요. 다시 넣어 주세요.';pw.select()}catch(e){er.textContent='열지 못했어요 — '+(e&&e.message||e)}})})();
-})();</script></body></html>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>방하착 프로그램 모음</title><link rel="apple-touch-icon" href="icon-512.png">
+<style>:root{color-scheme:dark}body{margin:0;background:#16181d;color:#f2f2f2;font-family:-apple-system,"Malgun Gothic",sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:24px 16px 60px}h1{color:#ffd76a;font-size:30px;margin:0 0 6px}p{margin:6px 0}
+.app{display:flex;gap:16px;align-items:center;background:#1f232b;border:2px solid #343a46;border-radius:18px;padding:14px;margin:14px 0;text-decoration:none;color:inherit}
+.app img{width:84px;height:84px;border-radius:18px;flex:none}.app b{font-size:22px;color:#ffe2a0;display:block}.app span{font-size:16px;color:#c8c8c8}
+.how{background:#22252d;border-radius:14px;padding:12px 16px;margin-top:22px}.how h2{font-size:20px;margin:4px 0;color:#ffd76a}.how li{margin:4px 0}</style></head><body><main>
+<h1>🎸 방하착 프로그램 모음</h1><p>누르면 열려요. <b>처음 한 번만 인터넷</b>이 필요하고, 그다음부터는 인터넷 없이도 돼요. 가입·로그인 없이 누구나 쓸 수 있어요.</p>
+<a class="app" href="guitar/"><img src="guitar/icon-192.png" alt=""><div><b>Guitar 始終 (기타 시종)</b><span>코드 찾기·주법·감정 작곡·노래책·악보</span></div></a>
+<a class="app" href="sheets/"><img src="sheets/icon-192.png" alt=""><div><b>지킴이 악보 보기</b><span>악보 PDF를 크게 — 가수별·즐겨찾기·쪽 넘기기</span></div></a>
+<a class="app" href="jikimi/"><img src="jikimi/icon-192.png" alt=""><div><b>방하착 지킴이 (빈 판)</b><span>할 일·일기·금전출납부·메모·게임 — 내 기록은 내 기기에만</span></div></a>
+<div class="how"><h2>📱 홈 화면에 아이콘 만들기</h2><ol>
+<li><b>아이패드·아이폰:</b> 사파리로 프로그램을 연 뒤 <b>공유 단추(네모에 위 화살표) › 홈 화면에 추가</b></li>
+<li><b>갤럭시:</b> 크롬으로 연 뒤 <b>⋮ › 홈 화면에 추가</b>(또는 ‘앱 설치’)</li>
+<li><b>노트북:</b> 엣지·크롬 주소창 오른쪽 <b>앱 설치</b> 단추</li></ol>
+<p>아이콘으로 한 번 열어 두면 그다음부터는 인터넷이 없어도 열려요. 기록은 각자 기기 안에만 저장돼요.</p></div>
+</main></body></html>
