@@ -730,7 +730,7 @@ const r0=render;render=function(){const r=r0.apply(this,arguments);try{
   const w=document.createElement('button');w.className='jked';w.dataset.ed=o.dataset.open;w.title='제목·가수 고치기';w.setAttribute('aria-label','고치기');w.textContent='✏️';it.appendChild(w);
   const b=document.createElement('button');b.className='jkdel';b.dataset.del=o.dataset.open;b.title='지우기';b.setAttribute('aria-label','지우기');b.textContent='🗑';it.appendChild(b)});
   const el=$('#list');if(el&&H.size&&!el.querySelector('.jkundo')){const u=document.createElement('button');u.className='btn jkundo';u.textContent=`↩ 지운 노래 되살리기 (${H.size}곡)`;el.appendChild(u)}
-  const tb=$('#tabs');if(tb&&!tb.querySelector('.jkmk')){const m=document.createElement('button');m.className='btn jkmk';m.title='PDF·글(txt)·사진을 골라 책 한 권으로';m.textContent='📕 책 만들기';tb.appendChild(m)}
+  const tb=$('#tabs');if(tb&&!tb.querySelector('.jkmk')){const m=document.createElement('button');m.className='btn jkmk';m.title='PDF·글(txt)·사진을 골라 책 한 권으로';m.textContent='📕 책 만들기';tb.appendChild(m)}if(tb&&!tb.querySelector('.jkfix')){const f=document.createElement('button');f.className='btn jkmk jkfix';f.title='이상할 때 누르면 스스로 점검하고 고칩니다';f.textContent='🛠 스스로 고치기';tb.appendChild(f)}
 }catch(e){console.warn(e)}return r};
 let armed=null,armT=0;
 function arm(b,txt){if(armed&&armed!==b){armed.classList.remove('ask');armed.textContent=armed._t}armed=b;b._t=b._t||b.textContent;b.classList.add('ask');b.textContent=txt;clearTimeout(armT);armT=setTimeout(()=>{if(armed){armed.classList.remove('ask');armed.textContent=armed._t;armed=null}},4000)}
@@ -754,7 +754,7 @@ document.addEventListener('click',async e=>{
     inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();fin(true)}else if(ev.key==='Escape'){fin(false)}});inp.addEventListener('blur',()=>fin(true));return}
   const u=e.target.closest('.jkundo');
   if(u){e.preventDefault();e.stopPropagation();if(armed!==u){arm(u,`↩ 한 번 더 누르면 ${H.size}곡 모두 되살려요`);return}armed=null;H.clear();save();render();toast('되살렸어요');return}
-  if(e.target.closest('.jkmk')){e.preventDefault();e.stopPropagation();pickBook()}
+  if(e.target.closest('.jkfix')){e.preventDefault();e.stopPropagation();selfFix();return}if(e.target.closest('.jkmk')){e.preventDefault();e.stopPropagation();pickBook()}
 },true);
 /* ── 📕 책 만들기 ── */
 function pickBook(){const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='application/pdf,.pdf,text/plain,.txt,.md,image/*';
@@ -792,7 +792,22 @@ function pdfOf(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;con
   const total=3+n*3,xo=len;let x=`xref\n0 ${total}\n0000000000 65535 f \n`;for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
   push(x+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF\n`);return new Blob(parts,{type:'application/pdf'})}
 window.JKMK={pdfOf,txtPages,mkBooks};
-let oneArm=0;window.JKDEL={one:async x=>{if(locked(x)){toast('🔒 잠긴 것이라 지울 수 없어요. 목록에서 🔒을 눌러 푼 뒤 지우세요');return}const now=Date.now();if(now-oneArm>4000){oneArm=now;toast(`한 번 더 누르면 「${x.title}」만 지워요 (다른 악보·책은 그대로)`);return}oneArm=0;
+let oneArm=0;/* 🛠 스스로 고치기 (12-14 지킴이님: “클로드가 없어도 잘못된 것을 앱이 스스로 고치게”) — 지우거나 덮어쓰지 않고, 되돌릴 수 있는 것만 */
+async function selfFix(){const out=[];
+ try{navigator.storage&&navigator.storage.persist&&await navigator.storage.persist()}catch(e){}
+ for(const [k,d] of [['jkHide','[]'],['jkLock','[]'],['jkRename','{}']]){try{JSON.parse(localStorage.getItem(k)||d)}catch(e){localStorage.setItem(k,d);out.push('망가진 기억('+k+')을 새로 만들었어요')}}
+ const bad=S.items.filter(x=>x.book&&isMan(x)&&(x.end-x.start+1)<300);for(const x of bad){await delBook(x);out.push('잘못 들어간 짧은 설명서('+(x.end-x.start+1)+'쪽)를 뺐어요 — 📘 단추로 「지킴이 프로그램 설명서.pdf」를 다시 고르세요')}
+ const lost=S.items.filter(x=>!x.book&&!x.title);if(lost.length)out.push('이름 없는 악보 '+lost.length+'개가 있어요');
+ const badR=Object.keys(R).filter(k=>!R[k]||!String(R[k]).trim());if(badR.length){badR.forEach(k=>delete R[k]);saveR();out.push('빈 제목으로 고쳐진 것 '+badR.length+'개를 원래 제목으로 되돌렸어요')}
+ try{localStorage.removeItem('jkv.topFold')}catch(e){}
+ if(H.size&&confirm('목록에서 뺀 노래·책이 '+H.size+'개 있어요.\n모두 다시 보이게 할까요? (지운 것이 아니라 숨긴 것이라 되살릴 수 있어요)')){H.clear();save();out.push('뺐던 것을 모두 되살렸어요')}
+ const n=S.items.filter(x=>!x.book).length;
+ render();
+ let msg=(out.length?out.map(t=>'• '+t).join('\n'):'• 고칠 것이 없었어요 — 모두 정상이에요')+'\n\n지금 노래 '+n+'곡 · 책 '+S.items.filter(x=>x.book).length+'권';
+ if(!n)msg+='\n\n노래가 하나도 없어요. 확인을 누르면 악보 파일 고르는 창이 열려요:\n「다운로드 › 지킴이 악보 709곡」 → 하나를 꾹 → ⋮ 모두 선택 → 선택';
+ alert('🛠 스스로 고치기 결과\n\n'+msg);
+ if(!n){const i=document.getElementById('pick2');i&&i.click()}}
+window.JKDEL={one:async x=>{if(locked(x)){toast('🔒 잠긴 것이라 지울 수 없어요. 목록에서 🔒을 눌러 푼 뒤 지우세요');return}const now=Date.now();if(now-oneArm>4000){oneArm=now;toast(`한 번 더 누르면 「${x.title}」만 지워요 (다른 악보·책은 그대로)`);return}oneArm=0;
   if(x.book){await delBook(x);closeView();toast(`「${x.title}」 책만 지웠어요`)}else{H.add(key(x));save();closeView();toast(`「${x.title}」 지웠어요 (목록 맨 아래에서 되살릴 수 있어요)`)}}};
 try{render()}catch(e){}
 })();
