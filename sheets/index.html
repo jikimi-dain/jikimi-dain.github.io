@@ -295,7 +295,7 @@ function render(){
   if(!S.items.length){el.innerHTML=`<div class="empty"><p><b>악보 파일을 한 번만 골라 주세요.</b> 다음부터는 열자마자 바로 나와요.</p>
     <div class="open-box"><button class="btn pri" data-book style="grid-column:1/-1;white-space:normal;font-size:1.3em;padding:18px 26px">📘 지킴이 악보집 바로 열기</button>
     <button class="btn pri" data-imp="open" style="grid-column:1/-1;font-size:1.15em;padding:14px 22px">📥 나눠서 가져오기 (가수별·즐겨찾기·첫 글자별)</button>
-    <label><span class="btn">📂 악보집 직접 골라 열기<br><small style="font-weight:500">(★ 악보집 전체.pdf)</small></span><input type="file" accept="application/pdf,image/*,.pdf" data-pick></label>
+    <label><span class="btn">📂 악보집 직접 골라 열기<br><small style="font-weight:500">(★ 악보집 전체.pdf)</small></span><input type="file" multiple accept="application/pdf,image/*,.pdf" data-pick></label>
     <label><span class="btn">🎵 악보 PDF 여러 개 열기</span><input type="file" multiple accept="application/pdf,image/*,.pdf" data-pick></label>
     <label><span class="btn">📁 악보 폴더 통째로 열기</span><input type="file" multiple webkitdirectory data-pick></label>
     <label><span class="btn">📸 찍은 책(사진) 열기</span><input type="file" multiple accept="image/*" data-pick></label></div>
