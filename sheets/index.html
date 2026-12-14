@@ -808,7 +808,7 @@ try{render()}catch(e){}
 #jkFold{flex:0 0 auto;margin-left:6px;min-height:40px;padding:0 12px;border-radius:10px;border:1.5px solid #8a6a32;background:linear-gradient(90deg,#4a3a22,#2e2416 50%,#4a3a22);color:#ffe3a3;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
 html.jkfold #home .top>.row:not(.tabs),html.jkfold #home .top>.jump{display:none!important}
 html.jkfold #home .top{padding-block:6px;gap:6px}
-@media (max-width:900px),(max-height:720px){html:not(.jkfold) #home .top{position:static}}
+@media (max-width:900px),(max-height:720px){#home .top{position:static!important}}
 @media (max-width:640px){html.jkfold #tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}html.jkfold #tabs>*{flex:0 0 auto}#list .it .jkdel,#list .it .jklk,#list .it .jked,#list .it .star{min-width:34px!important;width:34px!important;height:34px!important;margin-left:3px!important;font-size:15px!important;padding:0!important}#list .it{gap:4px}}
 </style>
 <script>(function(){const K='jkv.topFold';const small=()=>Math.min(innerWidth,innerHeight)<760||innerHeight<720;
