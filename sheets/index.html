@@ -844,5 +844,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #list h2,#list .ini,#list .grp{margin:6px 0 3px!important;font-size:15px!important}
 </style>
 <!--/JKCOMPACT-->
+<style>/* JKSEL 12-14 지킴이님: 노래 제목 앞 ☐ 선택 — 여러 곡을 골라 한꺼번에 즐겨찾기 */
+#list .it .jksel{flex:0 0 auto;width:26px;height:26px;margin-right:4px;accent-color:#ffd24a;cursor:pointer}
+#jkSelBar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(20,22,30,.92);border:1.5px solid #e8b84a;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+#jkSelBar b{color:#ffe9b0;font-size:15px;margin-right:4px}
+#jkSelBar button{min-height:38px;padding:0 12px;border-radius:9px;border:1.5px solid #8a6a32;background:linear-gradient(90deg,#4a3a22,#2e2416 50%,#4a3a22);color:#ffe3a3;font-size:15px;font-weight:700;cursor:pointer}
+#jkSelBar button.go{background:linear-gradient(90deg,#ffd24a,#ffe680 50%,#ffd24a);color:#1d140a;border-color:#b88a00}
+</style>
+<script>(function(){const SEL=new Set();
+function bar(){let b=document.getElementById('jkSelBar');if(!SEL.size||S.tab==='book'){b&&b.remove();return}
+ if(!b){b=document.createElement('div');b.id='jkSelBar';document.body.appendChild(b)}
+ b.innerHTML=`<b>☑ ${SEL.size}곡 고름</b><button class="go" data-jks="fav">⭐ 즐겨찾기에 넣기</button><button data-jks="unfav">☆ 즐겨찾기에서 빼기</button><button data-jks="all">모두 고르기</button><button data-jks="none">✖ 고르기 풀기</button>`}
+const r1=render;render=function(){const r=r1.apply(this,arguments);try{if(S.tab!=='book')document.querySelectorAll('#list .it').forEach(it=>{if(it.querySelector('.jksel'))return;const t=it.querySelector('[data-open]');if(!t)return;const c=document.createElement('input');c.type='checkbox';c.className='jksel';c.dataset.id=t.dataset.open;c.checked=SEL.has(t.dataset.open);c.title='고르기 — 여러 곡을 골라 한꺼번에 즐겨찾기';it.insertBefore(c,it.firstChild)});bar()}catch(e){}return r};
+document.addEventListener('click',e=>{const c=e.target.closest('.jksel');if(c){e.stopPropagation();c.checked?SEL.add(c.dataset.id):SEL.delete(c.dataset.id);bar();return}
+ const k=e.target.closest('[data-jks]');if(!k)return;e.preventDefault();e.stopPropagation();const a=k.dataset.jks;
+ if(a==='all'){document.querySelectorAll('#list .jksel').forEach(c=>{c.checked=true;SEL.add(c.dataset.id)});bar();return}
+ if(a==='none'){SEL.clear();render();return}
+ const its=S.items.filter(x=>SEL.has(x.id));let n=0;
+ if(a==='fav'){let lk=[];try{lk=JSON.parse(localStorage.getItem('jkLock')||'[]')}catch(_){}const L=new Set(lk);for(const x of its){if(!FAV.has(x.title)){FAV.add(x.title);n++}L.add((x.src||'')+'|'+(x._t0||x.title))}localStorage.setItem('jkLock',JSON.stringify([...L]));LS('fav',[...FAV]);toast('⭐ '+n+'곡을 즐겨찾기에 넣었어요 (🔒 저절로 잠김)')}
+ if(a==='unfav'){for(const x of its){if(FAV.delete(x.title))n++}LS('fav',[...FAV]);toast('☆ '+n+'곡을 즐겨찾기에서 뺐어요 (잠금은 그대로 — 버리려면 🔒을 따로 푸세요)')}
+ SEL.clear();setTimeout(()=>location.reload(),900)},true);
+try{render()}catch(e){}})();</script>
+<!--/JKSEL-->
 </body></html>
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
