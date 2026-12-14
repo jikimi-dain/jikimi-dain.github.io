@@ -312,7 +312,7 @@ function render(){
     const allShut=gsAll.every(g=>SG_SHUT.has(g));
     el.innerHTML=h;$('#jump').innerHTML=`<button class="sgtog" data-sgall="names">${SG_OPEN?'▾ 가수 이름 접기':'▸ 가수 이름 펴기'} (${gsAll.length}명)</button><button class="sgtog" data-sgall="songs">${allShut?'▾ 노래 모두 펴기':'▸ 노래 모두 접기'}</button>`+(SG_OPEN?gsAll.map(g=>`<button data-sg="${encodeURIComponent(g)}" class="${S.sgSel===g?'on':''}">${esc(g)} ${cnt[g]}</button>`).join(''):'');return}
   L.forEach(x=>{const g=S.tab==='rec'?'':grpOf(x.title);if(g&&g!==last){last=g;gs.push(g);h+=`<div class="grp" id="g-${g}">${g}</div>`}
-    const np=x.end-x.start+1;h+=`<div class="it"><button class="t" data-open="${esc(x.id)}">${x.kind==='img'?'📸 ':x.book?'📖 ':''}${esc(x.title)}${x.src&&!x.book?`<small>${esc(x.src)}</small>`:''}</button><span class="pg">${np}쪽</span>${x.book?'':`<button class="star ${FAV.has(x.title)?'on':''}" data-fav="${esc(x.title)}" aria-label="즐겨찾기">${FAV.has(x.title)?'★':'☆'}</button>`}</div>`});
+    const np=x.end-x.start+1;h+=`<div class="it"><button class="t" data-open="${esc(x.id)}">${x.kind==='img'?'📸 ':x.book?'📖 ':''}${esc(x.title)}</button><span class="pg">${np}쪽</span>${x.book?'':`<button class="star ${FAV.has(x.title)?'on':''}" data-fav="${esc(x.title)}" aria-label="즐겨찾기">${FAV.has(x.title)?'★':'☆'}</button>`}</div>`});
   el.innerHTML=h;$('#jump').innerHTML=gs.map(g=>`<button data-g="${g}">${g}</button>`).join('');
 }
 /* ===== 보기 ===== */
@@ -823,7 +823,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #list .it{padding:4px 8px!important;min-height:0!important;margin:0 0 3px!important;border-radius:8px!important;gap:4px!important;align-items:center!important}
 #list .it .t,#list .it b,#list .it .ti{font-size:15px!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 #list .it .s,#list .it small,#list .it .src{display:none!important}
-#list .it .jkdel,#list .it .jklk,#list .it .jked,#list .it .star{min-width:30px!important;width:30px!important;height:30px!important;margin-left:2px!important;font-size:14px!important;padding:0!important;border-radius:7px!important}
+#list .it .jkdel,#list .it .jklk,#list .it .jked,#list .it .star{min-width:26px!important;width:26px!important;height:26px!important;margin-left:1px!important;font-size:13px!important;padding:0!important;border-radius:6px!important;border:0!important;background:transparent!important;line-height:26px!important}#list .it .jklk.on{background:#ffd24a!important}
 #list .it .pg,#list .it .n{font-size:12px!important}
 #list .it{display:flex!important;max-width:100%!important;box-sizing:border-box!important}#list .it .t{flex:1 1 auto!important;min-width:0!important;padding:2px 0!important}#list .it>*:not(.t){flex:0 0 auto!important}#home{max-width:100vw!important;overflow-x:hidden!important}#home .wrap,#list{max-width:100%!important;min-width:0!important;box-sizing:border-box!important}#home .brand{flex-wrap:wrap!important;min-width:0!important}#list .it .pg{margin:0 2px!important}
 #list h2,#list .ini,#list .grp{margin:6px 0 3px!important;font-size:15px!important}
