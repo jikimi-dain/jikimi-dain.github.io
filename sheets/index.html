@@ -379,7 +379,7 @@ function drawOpts(){$('#sideOpts').innerHTML=`
   <div class="o"><span>자동 넘김</span>${seg('auto',[[0,'끄기'],[15,'15초'],[30,'30초'],[60,'1분']])}</div>
   <div class="o"><span>넘기는 범위</span>${seg('songOnly',[[true,'이 곡만'],[false,'책 전체']])}</div>
   <div class="o"><span>화면</span><div class="seg"><button data-act="full">⛶ 전체 화면</button><button data-act="chrome">옵션 숨기기</button></div></div>
-  <div class="o"><span>기억한 파일</span><div class="seg"><button data-act="forget">🗑 이 기기에서 지우기</button></div></div>`}
+  <div class="o"><span>기억한 파일</span><div class="seg"><button data-act="forget">🗑 이 책(곡)만 지우기</button></div></div>`}
 /* ===== 이벤트 ===== */
 document.addEventListener('change',e=>{const i=e.target;if(i.matches('[data-pick],#pick2')&&i.files.length){addFiles(i.files);i.value=''}});
 $('#q').addEventListener('input',e=>{S.q=e.target.value;render()});
@@ -408,7 +408,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   const a=t.dataset.act;if(a==='close'){$('#opts').hidden=true;return}
   if(a==='full'){const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen?.())?.catch?.(()=>toast('이 기기에서는 전체 화면이 안 돼요'));return}
   if(a==='chrome'){$('#view').classList.add('chrome-off');$('#opts').hidden=true;toast('악보 가운데를 누르면 옵션이 다시 나와요');setTimeout(draw,50);return}
-  if(a==='forget'){idbClear().then(()=>{S.items=[];S.docs.clear();closeView();toast('이 기기에 기억한 악보 파일을 지웠어요')});return}});
+  if(a==='forget'){/* 12-14 지킴이님: 설명서에서 '이 기기에서 지우기'를 누르니 악보까지 다 지워졌음 — 모두 지우기를 없애고 지금 보는 책(곡) 하나만 */if(window.JKDEL&&S.cur){JKDEL.one(S.cur)}return}});
 $('#vBack').onclick=closeView;
 $('#vPrev').onclick=()=>go(-1);$('#vNext').onclick=()=>go(1);$('#bnPrev').onclick=()=>go(-1);$('#bnNext').onclick=()=>go(1);
 $('#vNextSong').onclick=nextSong;$('#vPrevSong').onclick=()=>prevSong(false);
@@ -720,7 +720,7 @@ const r0=render;render=function(){const r=r0.apply(this,arguments);try{
 }catch(e){console.warn(e)}return r};
 let armed=null,armT=0;
 function arm(b,txt){if(armed&&armed!==b){armed.classList.remove('ask');armed.textContent=armed._t}armed=b;b._t=b._t||b.textContent;b.classList.add('ask');b.textContent=txt;clearTimeout(armT);armT=setTimeout(()=>{if(armed){armed.classList.remove('ask');armed.textContent=armed._t;armed=null}},4000)}
-async function delBook(x){S.items=S.items.filter(y=>!(y.src&&y.src===x.src)&&y.id!==x.id);
+async function delBook(x){/* 악보집처럼 안에 노래가 든 책은 파일을 지우지 않고 책 줄만 숨김 — 노래가 같이 사라지지 않게 */if(S.items.some(y=>!y.book&&y.src&&y.src===x.src)){H.add(key(x));save();return}S.items=S.items.filter(y=>!(y.src&&y.src===x.src)&&y.id!==x.id);
   try{const db=await idb();const all=await idbAll();const tx=db.transaction('files','readwrite'),st=tx.objectStore('files');all.forEach(v=>{if(v.name===x.src||(x.files&&x.files.some(f=>f.name===v.name)))st.delete(v.name+':'+v.blob.size)});await new Promise(r=>tx.oncomplete=r)}catch(e){console.warn(e)}
   if(isMan(x))try{const db=await mdb();const tx=db.transaction('f','readwrite');tx.objectStore('f').delete('book')}catch(e){}}
 document.addEventListener('click',async e=>{
@@ -769,6 +769,8 @@ function pdfOf(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;con
   const total=3+n*3,xo=len;let x=`xref\n0 ${total}\n0000000000 65535 f \n`;for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
   push(x+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF\n`);return new Blob(parts,{type:'application/pdf'})}
 window.JKMK={pdfOf,txtPages,mkBooks};
+let oneArm=0;window.JKDEL={one:async x=>{const now=Date.now();if(now-oneArm>4000){oneArm=now;toast(`한 번 더 누르면 「${x.title}」만 지워요 (다른 악보·책은 그대로)`);return}oneArm=0;
+  if(x.book){await delBook(x);closeView();toast(`「${x.title}」 책만 지웠어요`)}else{H.add(key(x));save();closeView();toast(`「${x.title}」 지웠어요 (목록 맨 아래에서 되살릴 수 있어요)`)}}};
 try{render()}catch(e){}
 })();
 </script><!--/JKDEL-->
