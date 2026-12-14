@@ -443,7 +443,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-book]')){e.prev
 const MANUAL_NAME='지킴이 프로그램 설명서.pdf';
 function manualUrls(){const u=[],n=encodeURIComponent('★ '+MANUAL_NAME);try{u.push(new URL(n,location.href).href)}catch(e){}
   SRC_ROOTS.forEach(r=>u.push(r+n));u.push('file:///C:/Users/lifej/'+['★ 지킴이·기타 시종 큰 백업','★ 지킴이 프로그램 설명서',MANUAL_NAME].map(encodeURIComponent).join('/'));return u}
-async function openManual(){let x=S.items.find(y=>y.book&&/설명서/.test(y.src||''));
+async function openManual(){let x=S.items.find(y=>y.book&&/설명서/.test(y.src||''));if(x&&(x.end-x.start+1)<300&&!window.JKMAN_B64){x=null;try{const db=await mdb();const tx=db.transaction('f','readwrite');tx.objectStore('f').delete('book')}catch(e){}} /* 12-14 지킴이님: 앱 하나 설명서(몇십 쪽)를 잘못 골랐으면 버리고 통째 책을 다시 고르게 */
   if(!x){toast('설명서를 여는 중…');let f=null;if(window.JKMAN_B64){try{const b=atob(window.JKMAN_B64),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);f=new File([a],MANUAL_NAME,{type:'application/pdf'})}catch(e){console.warn(e)}} /* 설명서가 든 한 파일판(휴대폰·태블릿) */
     if(!f)for(const u of manualUrls()){const bl=await xhrBlob(u);if(bl){f=new File([bl],MANUAL_NAME,{type:'application/pdf'});break}}
     if(!f)f=await manualSaved(); /* 휴대폰·태블릿: 한 번 고른 설명서를 따로 기억(악보 목록과 섞지 않음) */
@@ -454,7 +454,7 @@ function mdb(){return new Promise((ok,no)=>{const r=indexedDB.open('jkmanual',1)
 async function manualSaved(){try{const db=await mdb();return await new Promise(ok=>{const r=db.transaction('f').objectStore('f').get('book');r.onsuccess=()=>{const v=r.result;ok(v?new File([v],MANUAL_NAME,{type:'application/pdf'}):null)};r.onerror=()=>ok(null)})}catch(e){return null}}
 async function manualKeep(f){try{const db=await mdb();const tx=db.transaction('f','readwrite');tx.objectStore('f').put(f,'book');await new Promise(r=>tx.oncomplete=r)}catch(e){console.warn('설명서 기억 못 함',e)}}
 function manualPick(){return new Promise(ok=>{toast('「지킴이 프로그램 설명서.pdf」를 한 번만 골라 주세요 (다운로드 › 지킴이 설명서). 다음부터는 바로 열려요');
-  const i=document.createElement('input');i.type='file';i.accept='application/pdf,.pdf';i.onchange=async()=>{const g=i.files&&i.files[0];if(!g)return ok(null);const f=new File([g],MANUAL_NAME,{type:'application/pdf'});await manualKeep(f);ok(f)};setTimeout(()=>i.click(),400)})}
+  const i=document.createElement('input');i.type='file';i.accept='application/pdf,.pdf';i.onchange=async()=>{const g=i.files&&i.files[0];if(!g)return ok(null);if(!/프로그램 설명서/.test(g.name)&&g.size<30e6){toast('이 파일은 앱 하나 설명서예요. 「지킴이 프로그램 설명서.pdf」(통째 책)를 골라 주세요');setTimeout(()=>i.click(),1800);return}const f=new File([g],MANUAL_NAME,{type:'application/pdf'});await manualKeep(f);ok(f)};setTimeout(()=>i.click(),400)})}
 document.addEventListener('click',e=>{if(e.target.closest('[data-manual]')){e.preventDefault();openManual()}});
 window.addEventListener('load',()=>{try{if(window.JKMAN_B64||new URLSearchParams(location.search).get('manual')==='1')setTimeout(openManual,1500)}catch(e){}}); /* ?manual=1 = 열자마자 설명서 */
 /* 11-20 지킴이님: C(복사본)·D:의 악보를 ‘전체·사람(가수)별·즐겨찾기·첫 글자별’로 나눠 가져오기 — 목록은 copy-to-c.ps1이 만든 악보목록.js */
