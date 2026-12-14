@@ -186,7 +186,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     <div class="row"><input id="q" type="search" placeholder="노래 제목 찾기 (예: 눈의 꽃, ㄴㅇㄲ)" autocomplete="off" aria-label="노래 제목 찾기">
       <button class="btn" id="lyrBtn" title="아는 가사 한 줄·한두 단어로 노래 찾기(인터넷)">🎤 가사로 찾기</button><button class="btn pri" data-imp="open">📥 가져오기</button><label class="btn" style="position:relative">📂 열기<input id="pick2" type="file" multiple accept="application/pdf,image/*,.pdf" style="position:absolute;inset:0;opacity:0"></label></div>
     <div class="row"><div class="jkws" style="flex:1"><input class="jkws-q" type="search" placeholder="🌐 인터넷에서 찾을 말 (가사·노래·코드…)" aria-label="인터넷 검색"><button type="button" data-jkws="photo"><i class="jkws-ic">📷</i>사진으로</button><button type="button" data-jkws="album"><i class="jkws-ic">🖼</i>앨범에서</button><button data-jkws="claude"><i class="jkws-ic">🤖</i>클로드</button><button data-jkws="gemini"><i class="jkws-ic">✨</i>제미나이</button><button data-jkws="naver"><i class="jkws-ic t">N</i>네이버</button><button data-jkws="google"><i class="jkws-ic t">G</i>구글</button><span class="jkws-tip"></span></div></div>
-    <div class="row tabs" id="tabs"><button class="btn on" data-tab="all">📚 전체</button><button class="btn" data-tab="singer">👤 가수별</button><button class="btn" data-tab="fav">⭐ 즐겨찾기</button><button class="btn" data-tab="rec">🕘 최근 본 것</button><button class="btn" data-tab="book">📖 책</button></div>
+    <div class="row tabs" id="tabs"><button class="btn on" data-tab="all">📚 전체</button><button class="btn" data-tab="singer">👤 가수별</button><button class="btn" data-tab="fav">⭐ 즐겨찾기</button><button class="btn" data-tab="rec">🕘 최근 본 것</button><button class="btn" data-tab="book">📖 책</button><button class="btn" data-manual title="지킴이로 만든 모든 앱의 사용 설명서를 책처럼 엽니다">📘 지킴이 앱 전체 설명서</button></div>
     <div class="jump" id="jump"></div>
   </div>
   <div class="wrap" id="list"></div>
@@ -218,6 +218,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 const S={items:[],docs:new Map(),tab:'all',q:'',cur:null,page:1,two:false,zoom:1,fit:'page',paper:'white',rtl:false,auto:0,songOnly:true,crop:true,full:true};
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('jkv.'+k)||'null');localStorage.setItem('jkv.'+k,JSON.stringify(v))}catch(e){return null}};
 Object.assign(S,LS('opt')||{});
+/* 12-14 지킴이님(“설명서를 악보 보기로 책 보듯이, 두 쪽씩”): ?book=1(설명서 보기 바로 가기)로 처음 열면 두 쪽·책 전체 넘김·여백 그대로. 그 뒤 바꾼 것은 기억 */
+try{if(new URLSearchParams(location.search).get('book')==='1'&&!LS('opt')){S.two=true;S.songOnly=false;S.crop=false}}catch(e){}
 let FAV=new Set(LS('fav')||[]),REC=LS('rec')||[],LAST=LS('last')||{};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -258,7 +260,7 @@ async function addPdf(f){
   let outl=[];try{outl=await doc.getOutline()||[]}catch(e){}
   const flat=[];const walk=(L,dep)=>L.forEach(o=>{flat.push({o,dep});if(o.items&&o.items.length)walk(o.items,dep+1)});walk(outl,0);
   const marks=[];for(const {o} of flat){try{let d=o.dest;if(typeof d==='string')d=await doc.getDestination(d);if(!d)continue;const p=(await doc.getPageIndex(d[0]))+1;const t=(o.title||'').trim();if(t&&!/^(차례|목차|가나다( 차례)?|표지|[ㄱ-ㅎ]|A-Z|0-9|ABC)$/.test(t)&&!/(차례|목차)|악보집/.test(t))marks.push({t,p})}catch(e){}}
-  marks.sort((a,b)=>a.p-b.p);const uniq=[];marks.forEach(m=>{if(!uniq.length||uniq[uniq.length-1].p!==m.p)uniq.push(m)});
+  if(/설명서/.test(f.name)&&new URLSearchParams(location.search).get('book')!=='1')marks.length=0; /* 설명서 차례가 악보 목록에 섞이지 않게 */marks.sort((a,b)=>a.p-b.p);const uniq=[];marks.forEach(m=>{if(!uniq.length||uniq[uniq.length-1].p!==m.p)uniq.push(m)});
   if(uniq.length>=2){uniq.forEach((m,i)=>S.items.push({id:key+'#'+m.p,title:m.t,kind:'pdf',doc:key,start:m.p,end:(uniq[i+1]?uniq[i+1].p-1:doc.numPages),src:f.name}));
     S.items.push({id:key,title:cleanName(f.name),kind:'pdf',doc:key,book:true,start:1,end:doc.numPages,src:f.name});return uniq.length}
   S.items.push({id:key,title:cleanName(f.name),kind:'pdf',doc:key,book:doc.numPages>12,start:1,end:doc.numPages,src:f.name});return 1;
@@ -291,8 +293,8 @@ function render(){
   if(!S.items.length){el.innerHTML=`<div class="empty"><p><b>악보 파일을 한 번만 골라 주세요.</b> 다음부터는 열자마자 바로 나와요.</p>
     <div class="open-box"><button class="btn pri" data-book style="grid-column:1/-1;white-space:normal;font-size:1.3em;padding:18px 26px">📘 지킴이 악보집 바로 열기</button>
     <button class="btn pri" data-imp="open" style="grid-column:1/-1;font-size:1.15em;padding:14px 22px">📥 나눠서 가져오기 (가수별·즐겨찾기·첫 글자별)</button>
-    <label><span class="btn">📂 악보집 직접 골라 열기<br><small style="font-weight:500">(★ 악보집 전체.pdf)</small></span><input type="file" accept="application/pdf,.pdf" data-pick></label>
-    <label><span class="btn">🎵 악보 PDF 여러 개 열기</span><input type="file" multiple accept="application/pdf,.pdf" data-pick></label>
+    <label><span class="btn">📂 악보집 직접 골라 열기<br><small style="font-weight:500">(★ 악보집 전체.pdf)</small></span><input type="file" accept="application/pdf,image/*,.pdf" data-pick></label>
+    <label><span class="btn">🎵 악보 PDF 여러 개 열기</span><input type="file" multiple accept="application/pdf,image/*,.pdf" data-pick></label>
     <label><span class="btn">📁 악보 폴더 통째로 열기</span><input type="file" multiple webkitdirectory data-pick></label>
     <label><span class="btn">📸 찍은 책(사진) 열기</span><input type="file" multiple accept="image/*" data-pick></label></div>
     <p class="hint">아이패드: 저장장치를 꽂고 ‘악보집 한 권 열기’ → 파일 앱에서 저장장치 › ★ 지킴이 악보집 › ★ 악보집 전체.pdf를 고르세요.<br>노트북: D: › ★ 지킴이 악보집에서 고르세요. 폴더 통째로 열기는 노트북에서만 돼요.</p></div>`;$('#jump').innerHTML='';return}
@@ -342,12 +344,19 @@ function fitSize(w,h,bw,bh){let s=S.fit==='width'?bw/w:Math.min(bw/w,bh/h);s*=S.
 async function draw(){const st=$('#stage'),my=++RT,[a,b]=range();S.page=Math.max(a,Math.min(b,S.page));
   const two=S.two&&b>a,box=st.getBoundingClientRect(),bw=(box.width-24)/(two?2:1)-(two?4:0),bh=box.height-16;
   st.className=(S.fit==='page'?'fitp ':'')+(S.paper==='white'?'':S.paper);st.style.flexDirection=S.rtl?'row-reverse':'row';
-  const ps=two?[S.page,S.page+1].filter(p=>p<=b):[S.page];const els=[];for(const p of ps)els.push(await pageCanvas(p,bw,bh));if(my!==RT)return;
+  const ps=two?[S.page,S.page+1].filter(p=>p<=b):[S.page];const els=await Promise.all(ps.map(p=>pcGet(p,bw,bh)));if(my!==RT)return;
   st.replaceChildren(...els);st.scrollTop=0;LAST[S.cur.id]=S.page;LS('last',LAST);
   const shown=ps.map(p=>p-a+1);$('#pgNo').textContent=`${shown.join('–')} / ${b-a+1}쪽`;
   $('#vStar').textContent=FAV.has(S.cur.title)?'★':'☆';$('#vStar').classList.toggle('on',FAV.has(S.cur.title));$('#vStar').hidden=!!S.cur.book;
   drawOpts();$('#vOne').classList.toggle('on',!S.two);$('#vTwo').classList.toggle('on',S.two);
-  $('#vPrev').disabled=S.page<=a;$('#vNext').disabled=S.page+(two?2:1)>b}
+  $('#vPrev').disabled=S.page<=a;$('#vNext').disabled=S.page+(two?2:1)>b;
+  /* 12-14 지킴이님(“악보 보기가 쪽이 잘 안 넘어가”): 다음·앞 쪽을 미리 그려 둠 → 누르면 바로 넘어감 */
+  setTimeout(()=>{if(my!==RT)return;const n=two?2:1,pre=[];for(let i=0;i<n;i++)pre.push(S.page+n+i);for(let i=0;i<n;i++)pre.push(S.page-n+i);
+    pre.filter(p=>p>=a&&p<=b).reduce((q,p)=>q.then(()=>my===RT?pcGet(p,bw,bh):0),Promise.resolve()).catch(()=>{})},60)}
+/* 그린 쪽 모아 두기(최근 10장) — 같은 곡·같은 크기·같은 설정일 때만 다시 씀 */
+const PC=new Map();
+function pcGet(p,bw,bh){const x=S.cur;const k=[x.id,x.doc||'',p,Math.round(bw),Math.round(bh),S.crop,S.zoom,S.fit,S.songOnly].join('|');let v=PC.get(k);
+  if(!v){v=pageCanvas(p,bw,bh).catch(e=>{PC.delete(k);throw e});PC.set(k,v);while(PC.size>10)PC.delete(PC.keys().next().value)}return v}
 function go(d){const [a,b]=range(),step=S.two?2:1;const n=S.page+d*step;if(n<a){prevSong(true);return}if(n>b){if(!S.cur.book&&songList().length>1){toast('다음 곡으로 넘어가요');nextSong()}else toast('마지막 쪽이에요');return}S.page=n;draw()}
 function songList(){return visible().filter(x=>!x.book)}
 function nextSong(){const L=songList(),i=L.findIndex(x=>x.id===S.cur.id);if(i>=0&&L[i+1])openItem(L[i+1].id,L[i+1].start);else toast('마지막 곡이에요')}
@@ -429,6 +438,23 @@ function xhrBlob(u){return new Promise(res=>{try{const x=new XMLHttpRequest();x.
 async function bookFetch(){for(const u of BOOK_URLS){const bl=await xhrBlob(u);if(bl&&!/%%EOF/.test(await bl.slice(-2048).text()))continue;/* 만드는 중인(덜 쓴) 악보집은 건너뜀 */if(bl)return new File([bl],'★ 악보집 전체.pdf',{type:'application/pdf'})}return null}
 async function openBookDirect(){$('#list').innerHTML='<div class="busy">악보집을 여는 중…</div>';const f=await bookFetch();if(f){S.items=S.items||[];await addFiles([f],false)}else{render();const h=document.querySelector('#list .hint');if(h)h.insertAdjacentHTML('afterbegin','<b style="color:#c0392b">악보집을 저절로 찾지 못했어요. 아래 단추로 직접 골라 주세요.</b><br>')}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-book]')){e.preventDefault();openBookDirect()}});
+/* 12-14 지킴이님(“악보 보기에서 이 설명서를 분류 하나로 — 언제 어디서든지 열 수 있게”): 「📘 설명서」 — 악보집 폴더의 ★ 지킴이 프로그램 설명서.pdf(없으면 노트북 설명서 폴더)를 찾아 책으로 펼침. 악보 목록에는 섞지 않음 */
+const MANUAL_NAME='지킴이 프로그램 설명서.pdf';
+function manualUrls(){const u=[],n=encodeURIComponent('★ '+MANUAL_NAME);try{u.push(new URL(n,location.href).href)}catch(e){}
+  SRC_ROOTS.forEach(r=>u.push(r+n));u.push('file:///C:/Users/lifej/'+['★ 지킴이·기타 시종 큰 백업','★ 지킴이 프로그램 설명서',MANUAL_NAME].map(encodeURIComponent).join('/'));return u}
+async function openManual(){let x=S.items.find(y=>y.book&&/설명서/.test(y.src||''));
+  if(!x){toast('설명서를 여는 중…');let f=null;for(const u of manualUrls()){const bl=await xhrBlob(u);if(bl){f=new File([bl],MANUAL_NAME,{type:'application/pdf'});break}}
+    if(!f)f=await manualSaved(); /* 휴대폰·태블릿: 한 번 고른 설명서를 따로 기억(악보 목록과 섞지 않음) */
+    if(!f){f=await manualPick();if(!f)return}
+    await addFiles([f],false);x=S.items.find(y=>y.book&&y.src===MANUAL_NAME)}
+  if(x)openItem(x.id)}
+function mdb(){return new Promise((ok,no)=>{const r=indexedDB.open('jkmanual',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function manualSaved(){try{const db=await mdb();return await new Promise(ok=>{const r=db.transaction('f').objectStore('f').get('book');r.onsuccess=()=>{const v=r.result;ok(v?new File([v],MANUAL_NAME,{type:'application/pdf'}):null)};r.onerror=()=>ok(null)})}catch(e){return null}}
+async function manualKeep(f){try{const db=await mdb();const tx=db.transaction('f','readwrite');tx.objectStore('f').put(f,'book');await new Promise(r=>tx.oncomplete=r)}catch(e){console.warn('설명서 기억 못 함',e)}}
+function manualPick(){return new Promise(ok=>{toast('「지킴이 프로그램 설명서.pdf」를 한 번만 골라 주세요 (다운로드 › 지킴이 설명서). 다음부터는 바로 열려요');
+  const i=document.createElement('input');i.type='file';i.accept='application/pdf,.pdf';i.onchange=async()=>{const g=i.files&&i.files[0];if(!g)return ok(null);const f=new File([g],MANUAL_NAME,{type:'application/pdf'});await manualKeep(f);ok(f)};setTimeout(()=>i.click(),400)})}
+document.addEventListener('click',e=>{if(e.target.closest('[data-manual]')){e.preventDefault();openManual()}});
+window.addEventListener('load',()=>{try{if(new URLSearchParams(location.search).get('manual')==='1')setTimeout(openManual,2500)}catch(e){}}); /* ?manual=1 = 열자마자 설명서 */
 /* 11-20 지킴이님: C(복사본)·D:의 악보를 ‘전체·사람(가수)별·즐겨찾기·첫 글자별’로 나눠 가져오기 — 목록은 copy-to-c.ps1이 만든 악보목록.js */
 const SRC_ROOTS=['file:///C:/Users/lifej/OneDrive/'+encodeURIComponent('바탕 화면')+'/'+encodeURIComponent('★ 2 기타 시종 모음')+'/'+encodeURIComponent('★ 지킴이 악보집')+'/','file:///C:/'+encodeURIComponent('★ 지킴이 악보집')+'/','file:///D:/'+encodeURIComponent('★ 지킴이 악보집')+'/'];
 let IMP=null;
@@ -451,8 +477,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-imp]');if(
   if(k==='s')return impFiles(d._sing[b.dataset.v]||[]);if(k==='g')return impFiles(d._grp[b.dataset.v]||[])});
 (async()=>{render();let qf=null;try{let u=new URLSearchParams(location.search).get('pdf');if(!u&&location.protocol==='file:'&&!(await idbAll()).some(v=>/악보집 전체/.test(v.name))){$('#list').innerHTML='<div class="busy">지킴이 악보집을 여는 중…</div>';qf=await bookFetch();if(!qf)render()}if(u){$('#list').innerHTML='<div class="busy">악보집을 여는 중…</div>';const bl=await xhrBlob(u);if(!bl)throw 0;qf=new File([bl],decodeURIComponent(u.split(/[\\/]/).pop()),{type:'application/pdf'})}}catch(e){console.warn('pdf param',e);qf=null}
   /* 11-19 지킴이님: D:의 악보집 PDF 옆 ‘▶ … (지킴이 악보 보기)’ 아이콘 → ?pdf=주소로 바로 엶 */
-  try{let L=await idbAll();if(qf)L=L.filter(v=>v.name!==qf.name);if(qf&&!L.length){await addFiles([qf],false);return}if(L.length){$('#list').innerHTML='<div class="busy">지난번 악보를 여는 중…</div>';
-  const files=L.map(v=>{const f=new File([v.blob],v.name,{type:v.type});if(v.dir)try{Object.defineProperty(f,'webkitRelativePath',{value:v.dir})}catch(e){}return f});await addFiles(files,false)}if(qf)await addFiles([qf],false)}catch(e){console.warn(e);render()}})();
+  try{let L=await idbAll();if(qf)L=L.filter(v=>v.name!==qf.name);if(qf&&!L.length){await addFiles([qf],false);bookOpen(qf);return}if(L.length){$('#list').innerHTML='<div class="busy">지난번 악보를 여는 중…</div>';
+  const files=L.map(v=>{const f=new File([v.blob],v.name,{type:v.type});if(v.dir)try{Object.defineProperty(f,'webkitRelativePath',{value:v.dir})}catch(e){}return f});await addFiles(files,false)}if(qf){await addFiles([qf],false);bookOpen(qf)}}catch(e){console.warn(e);render()}})();
+/* 12-14 설명서 보기(?book=1): 목록 대신 책을 바로 펼침 — 지난번 읽던 쪽부터 */
+function bookOpen(f){try{if(new URLSearchParams(location.search).get('book')!=='1')return;const x=S.items.find(y=>y.book&&y.src===f.name);if(x)openItem(x.id)}catch(e){console.warn(e)}}
 /* 11-19 창 단추: − = 전체 화면을 풀고 작은 창 · ❐ = 전체 화면 ↔ 창 · ✕ = 끄기 */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-win]');if(!b)return;e.preventDefault();const a=b.dataset.win,fs=!!(document.fullscreenElement||document.webkitFullscreenElement);
   if(a==='close'){try{window.close()}catch(_){}return}
