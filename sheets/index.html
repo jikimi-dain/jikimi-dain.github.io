@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="악보 보기"><link rel="apple-touch-icon-precomposed" href="icon-512.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="theme-color" content="#1f3b63">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>지킴이 악보 보기</title>
+<title>지킴이 악보 책 보기</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* 지킴이 악보 보기 — 목록(왼쪽 위 검색·가나다) ↔ 보기(악보가 화면 가득, 위·아래 얇은 단추 줄) */
@@ -182,7 +182,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </head><body>
 <div id="home">
   <div class="top wrap">
-    <div class="brand"><span data-jkbrand data-h="40px" style="display:inline-flex;vertical-align:middle;margin-right:8px"></span><script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><h1>🎼 지킴이 악보 보기</h1><span class="n" id="cnt"></span><span class="winc"><button data-win="min" title="작게(창 모드)">−</button><button data-win="max" title="전체 화면 / 창">❐</button><button data-win="close" class="x" title="끄기">✕</button></span></div>
+    <div class="brand"><span data-jkbrand data-h="40px" style="display:inline-flex;vertical-align:middle;margin-right:8px"></span><script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><h1>🎼 지킴이 악보 책 보기</h1><span class="n" id="cnt"></span><span class="winc"><button data-win="min" title="작게(창 모드)">−</button><button data-win="max" title="전체 화면 / 창">❐</button><button data-win="close" class="x" title="끄기">✕</button></span></div>
     <div class="row"><input id="q" type="search" placeholder="노래 제목 찾기 (예: 눈의 꽃, ㄴㅇㄲ)" autocomplete="off" aria-label="노래 제목 찾기">
       <button class="btn" id="lyrBtn" title="아는 가사 한 줄·한두 단어로 노래 찾기(인터넷)">🎤 가사로 찾기</button><button class="btn pri" data-imp="open">📥 가져오기</button><label class="btn" style="position:relative">📂 열기<input id="pick2" type="file" multiple accept="application/pdf,image/*,.pdf" style="position:absolute;inset:0;opacity:0"></label></div>
     <div class="row"><div class="jkws" style="flex:1"><input class="jkws-q" type="search" placeholder="🌐 인터넷에서 찾을 말 (가사·노래·코드…)" aria-label="인터넷 검색"><button type="button" data-jkws="photo"><i class="jkws-ic">📷</i>사진으로</button><button type="button" data-jkws="album"><i class="jkws-ic">🖼</i>앨범에서</button><button data-jkws="claude"><i class="jkws-ic">🤖</i>클로드</button><button data-jkws="gemini"><i class="jkws-ic">✨</i>제미나이</button><button data-jkws="naver"><i class="jkws-ic t">N</i>네이버</button><button data-jkws="google"><i class="jkws-ic t">G</i>구글</button><span class="jkws-tip"></span></div></div>
@@ -583,5 +583,121 @@ html body .jkws.jkws .jkws-pt{flex-basis:100%;font-size:14px;color:#e8e2d0}
  (document.head||document.documentElement).appendChild(st)})();
 
 </script><!--/JKSBTOP-->
+<!--JKFAB 2026-12-14 지킴이님: “악보 보기에도 지킴이 오른쪽 아래 떠 있는 단추(펼치면 뒤로·홈) 넣어 줘” — 지킴이 fabs-addon과 같은 크기·반투명, 펼친 순서 맨 위로·뒤로·홈·아래로, 맨 밑 ☰ 단추로 펼치고 접음-->
+<style>
+#jkFab{position:fixed;right:10px;bottom:10px;z-index:90;display:flex;flex-direction:column;gap:2px;align-items:center;user-select:none;-webkit-user-select:none}
+#jkFab button{width:42px;height:40px;padding:1px 0 2px;border-radius:10px;border:1.5px solid rgba(255,255,255,.55);background:rgba(15,23,42,.42);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);box-shadow:0 3px 10px rgba(0,0,0,.28);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;font:inherit;margin:0;box-sizing:border-box}
+#jkFab button:active{background:rgba(15,23,42,.85)}
+#jkFab button i{font-style:normal;font-size:19px;line-height:1;text-shadow:0 1px 2px #000,0 0 3px #000}
+#jkFab button small{font-size:9.5px;line-height:1.05;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 3px #000}
+#jkFab .fx{display:none}#jkFab.open .fx{display:flex}#jkFab .fs{display:none}html:has(#view:not([hidden])) #jkFab .fs{display:flex}
+#jkFab .fm{border-color:#ffd43b}
+html:has(#jkFab) .jk-sbtop{display:none!important}
+</style>
+<div id="jkFab" aria-label="떠 있는 단추">
+ <button class="fx" data-f="top" title="맨 위로 (책은 첫 쪽)"><i>⤒</i><small>맨 위로</small></button>
+ <button class="fx" data-f="back" title="바로 전 화면으로"><i>‹</i><small>뒤로</small></button>
+ <button class="fx" data-f="home" title="처음 목록으로"><i>🏠</i><small>홈</small></button>
+ <button class="fx" data-f="down" title="맨 아래로 (책은 끝 쪽)"><i>⤓</i><small>아래로</small></button>
+ <button class="fs" data-f="find" title="책 안에서 궁금한 말을 찾아 그 쪽으로"><i>🔍</i><small>찾기</small></button>
+ <button class="fm" data-f="menu" title="누르면 펼치고, 다시 누르면 접어요"><i>☰</i><small>단추</small></button>
+</div>
+<script>
+(()=>{const F=document.getElementById('jkFab');if(!F)return;
+ const inView=()=>{const v=document.getElementById('view');return v&&!v.hidden};
+ const scr=()=>document.scrollingElement||document.documentElement;
+ function place(){let r=10,b=10;try{if(inView()){const sd=document.getElementById('side');if(sd&&sd.offsetParent!==null){const q=sd.getBoundingClientRect();if(q.height>=innerHeight*0.6)r=Math.max(10,innerWidth-q.left+8);else b=Math.max(10,innerHeight-q.top+8)}}}catch(e){}
+  F.style.right=r+'px';F.style.bottom=b+'px'}
+ function pageTo(end){try{const [a,b]=range();S.page=end?(S.two&&b>a?Math.max(a,b-1):b):a;draw()}catch(e){}}
+ function home(){try{if(inView())closeView()}catch(e){}try{S.tab='all';S.q='';const q=document.getElementById('q');if(q)q.value='';render()}catch(e){}scr().scrollTo({top:0,behavior:'smooth'})}
+ function back(){const o=document.getElementById('opts');if(o&&!o.hidden){o.hidden=true;return}
+  if(inView()){try{closeView()}catch(e){}return}
+  try{if(S.q||S.tab!=='all'){S.tab='all';S.q='';const q=document.getElementById('q');if(q)q.value='';render();return}}catch(e){}
+  if(history.length>1)history.back();else scr().scrollTo({top:0,behavior:'smooth'})}
+ F.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();e.stopPropagation();const f=b.dataset.f;
+  if(f==='menu'){const o=F.classList.toggle('open');b.querySelector('i').textContent=o?'▾':'☰';b.querySelector('small').textContent=o?'접기':'단추';place();return}
+  if(f==='top'){inView()?pageTo(false):scr().scrollTo({top:0,behavior:'smooth'})}
+  else if(f==='down'){inView()?pageTo(true):scr().scrollTo({top:scr().scrollHeight,behavior:'smooth'})}
+  else if(f==='back')back();else if(f==='home')home();else if(f==='find'){const t=document.querySelector('#rdTools [data-r="find"]');if(t)t.click()}place()});
+ addEventListener('resize',place);setInterval(place,700);place()})();
+</script><!--/JKFAB-->
+<!--JKREAD 2026-12-14 지킴이님: “독서할 수 있도록 필요한 기능은 다 집어넣어 줘” — 쪽 막대·쪽 번호로 가기·차례·책갈피·책 안에서 찾기 (예전 것: 두 쪽·크게·종이 색·밀어 넘기기·←→·읽던 쪽 기억·자동 넘김·화면 안 꺼짐은 그대로)-->
+<style>
+#rdTools{display:flex;flex-direction:column;gap:4px;margin:2px 0}
+#rdTools input[type=range]{width:100%;accent-color:#e0b252;height:22px;margin:0}
+#rdPop{position:fixed;z-index:95;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:min(560px,80vh);display:flex;flex-direction:column;background:rgba(20,24,34,.93);color:#f2f2f2;border:1.5px solid #e0b252;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5);padding:8px;box-sizing:border-box;font-size:14px}
+#rdPop[hidden]{display:none}
+#rdPop .hd{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-weight:800}
+#rdPop .hd b{flex:1}
+#rdPop button{min-height:32px;border-radius:8px;border:1.5px solid #8a7a55;background:#2a3040;color:#fff;font:inherit;font-weight:700;padding:0 10px;cursor:pointer}
+#rdPop button.go{background:#e0b252;color:#1b1b1b;border-color:#e0b252}
+#rdPop input[type=number],#rdPop input[type=search]{flex:1;min-height:34px;border-radius:8px;border:1.5px solid #8a7a55;background:#fff;color:#111;font-size:16px;padding:0 8px;min-width:0}
+#rdPop .ls{overflow:auto;flex:1;display:flex;flex-direction:column;gap:2px}
+#rdPop .it{flex:0 0 auto;display:flex;gap:8px;align-items:flex-start;text-align:left;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.06);cursor:pointer;border:0;color:#fff;font-weight:600;min-height:0}
+#rdPop .it:hover{background:rgba(224,178,82,.25)}
+#rdPop .it .p{flex:0 0 auto;min-width:44px;color:#e0b252;font-weight:800}
+#rdPop .it .t{flex:1;line-height:1.35;min-width:0;overflow-wrap:anywhere;font-size:13px}
+#rdPop .it .t mark{background:#ffd43b;color:#111;border-radius:3px;padding:0 1px}
+#rdPop .it .x{flex:0 0 auto;background:none;border:0;min-height:0;padding:0 4px;color:#ff8a8a}
+#rdPop .msg{color:#cbd5e1;font-size:12.5px;margin:4px 2px}
+</style>
+<div id="rdPop" hidden></div>
+<script>
+(()=>{const $q=s=>document.querySelector(s),side=$q('#side'),pg=$q('#side .pgn');if(!side||!pg)return;
+ const box=document.createElement('div');box.id='rdTools';
+ box.innerHTML='<input type="range" id="rdBar" min="1" max="1" value="1" title="밀어서 쪽 옮기기">'
+  +'<div class="s2"><button class="sb" data-r="goto" title="쪽 번호를 적어 바로 가기">🔢 쪽 가기</button><button class="sb" data-r="toc" title="장·곡 차례">☰ 차례</button></div>'
+  +'<div class="s2"><button class="sb" data-r="mark" title="지금 쪽에 책갈피 / 책갈피 목록">🔖 책갈피</button><button class="sb" data-r="find" title="책 안의 글을 찾기">🔍 찾기</button></div>';
+ pg.after(box);
+ const P=$q('#rdPop'),bar=$q('#rdBar'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const docKey=()=>S.cur?S.cur.doc||S.cur.id:'';
+ function jump(p){try{const [a,b]=range();if(p<a||p>b){const x=S.items.filter(y=>y.doc===S.cur.doc&&!y.book&&p>=y.start&&p<=y.end)[0];if(x){openItem(x.id,p);return}toast(`${a}~${b}쪽 안에서 골라 주세요`);return}S.page=p;draw()}catch(e){console.warn(e)}}
+ function close(){P.hidden=true;P.innerHTML=''}
+ function open(title,body){P.innerHTML='<div class="hd"><b>'+title+'</b><button data-c="x">✕ 닫기</button></div>'+body;P.hidden=false}
+ P.addEventListener('click',e=>{if(e.target.closest('[data-c="x"]')){close();return}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!P.hidden){close();e.stopPropagation()}},true);
+ // 쪽 막대
+ function sync(){try{if(!S.cur||$q('#view').hidden)return;const [a,b]=range();if(+bar.min!==a)bar.min=a;if(+bar.max!==b)bar.max=b;if(document.activeElement!==bar)bar.value=S.page}catch(e){}}
+ bar.addEventListener('input',()=>{try{$q('#pgNo').textContent=`${bar.value}쪽으로…`}catch(e){}});
+ bar.addEventListener('change',()=>jump(+bar.value));setInterval(sync,500);
+ // 쪽 가기
+ function gotoUI(){const [a,b]=range();open('🔢 쪽 번호로 가기',`<div class="hd"><input type="number" id="rdNum" min="${a}" max="${b}" placeholder="${a}~${b}" inputmode="numeric"><button class="go" data-g="1">가기</button></div><div class="msg">지금 ${S.page}쪽 · 모두 ${b}쪽</div>`);
+  const n=$q('#rdNum');setTimeout(()=>n.focus(),50);const go=()=>{const v=parseInt(n.value,10);if(v){close();jump(v)}};n.addEventListener('keydown',e=>{if(e.key==='Enter')go()});P.querySelector('[data-g]').onclick=go}
+ // 차례
+ function tocUI(){const L=S.items.filter(y=>y.doc===S.cur.doc&&!y.book).sort((a,b)=>a.start-b.start);
+  if(!L.length){open('☰ 차례','<div class="msg">이 파일에는 차례가 없어요. 「🔢 쪽 가기」를 써 주세요.</div>');return}
+  open('☰ 차례 ('+L.length+')','<div class="ls">'+L.map(y=>`<button class="it" data-p="${y.start}"><span class="p">${y.start}쪽</span><span class="t">${esc(y.title)}</span></button>`).join('')+'</div>');
+  const cur=L.filter(y=>y.start<=S.page).pop();P.querySelectorAll('.it').forEach(b=>{if(cur&&+b.dataset.p===cur.start){b.style.outline='2px solid #e0b252';setTimeout(()=>b.scrollIntoView({block:'center'}),30)}b.onclick=()=>{close();jump(+b.dataset.p)}})}
+ // 책갈피
+ const BM=()=>LS('bm.'+docKey())||[],BMset=v=>LS('bm.'+docKey(),v);
+ function markUI(){const L=BM().sort((a,b)=>a.p-b.p),has=L.some(m=>m.p===S.page);
+  const title=p=>{const y=S.items.filter(z=>z.doc===S.cur.doc&&!z.book&&z.start<=p).sort((a,b)=>b.start-a.start)[0];return y?y.title:''};
+  open('🔖 책갈피',`<div class="hd"><button class="go" data-m="1">${has?'🔖 '+S.page+'쪽 책갈피 빼기':'🔖 '+S.page+'쪽에 책갈피 넣기'}</button></div><div class="ls">`+(L.length?L.map(m=>`<div class="it" data-p="${m.p}"><span class="p">${m.p}쪽</span><span class="t">${esc(m.t||title(m.p))}<br><small style="color:#9aa">${esc(m.d||'')}</small></span><button class="x" data-del="${m.p}" title="지우기">🗑</button></div>`).join(''):'<div class="msg">아직 책갈피가 없어요.</div>')+'</div>');
+  P.querySelector('[data-m]').onclick=()=>{let v=BM();if(v.some(m=>m.p===S.page))v=v.filter(m=>m.p!==S.page);else{const d=new Date();v.push({p:S.page,t:title(S.page),d:`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`})}BMset(v);markUI()};
+  P.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();BMset(BM().filter(m=>m.p!==+b.dataset.del));markUI()});
+  P.querySelectorAll('.it[data-p]').forEach(b=>b.onclick=()=>{close();jump(+b.dataset.p)})}
+ // 책 안에서 찾기
+ const TX=new Map();let findRun=0;
+ async function pageText(doc,key,p){const k=key+':'+p;if(TX.has(k))return TX.get(k);let t='';try{const c=await (await doc.getPage(p)).getTextContent();t=c.items.map(i=>i.str).join(' ')}catch(e){}TX.set(k,t);return t}
+ function findUI(q0){open('🔍 책 안에서 찾기','<div class="hd"><input type="search" id="rdQ" placeholder="찾을 말 (예: 책갈피, 당구)"><button class="go" data-f="1">찾기</button></div><div class="msg" id="rdMsg"></div><div class="ls" id="rdRes"></div>');
+  const n=$q('#rdQ');n.value=q0||LS('rdq')||'';setTimeout(()=>n.focus(),50);const run=()=>doFind(n.value.trim());n.addEventListener('keydown',e=>{if(e.key==='Enter')run()});P.querySelector('[data-f]').onclick=run;if(q0)run()}
+ async function doFind(q){if(!q)return;LS('rdq',q);const my=++findRun,doc=S.docs.get(S.cur.doc);if(!doc){$q('#rdMsg').textContent='이 파일(그림)은 글자 찾기가 안 돼요.';return}
+  const [a,b]=range(),res=$q('#rdRes'),msg=$q('#rdMsg'),qn=q.replace(/\s+/g,'').toLowerCase();res.innerHTML='';let hit=0;
+  for(let p=a;p<=b;p++){if(my!==findRun||P.hidden)return;if(p%10===0)msg.textContent=`찾는 중… ${p}/${b}쪽 · ${hit}곳`;
+   const t=await pageText(doc,S.cur.doc,p),flat=t.replace(/\s+/g,''),i=flat.toLowerCase().indexOf(qn);if(i<0)continue;hit++;
+   const sn=flat.slice(Math.max(0,i-22),i)+'\u0001'+flat.slice(i,i+qn.length)+'\u0002'+flat.slice(i+qn.length,i+qn.length+30);
+   const el=document.createElement('button');el.className='it';el.innerHTML=`<span class="p">${p}쪽</span><span class="t">${esc(sn).replace('\u0001','<mark>').replace('\u0002','</mark>')}</span>`;el.onclick=()=>{close();jump(p)};res.appendChild(el);
+   if(hit>=200){msg.textContent='200곳까지만 보여 드려요';return}}
+  msg.textContent=hit?`${hit}곳을 찾았어요 — 누르면 그 쪽으로 가요`:'찾는 말이 없어요'}
+ box.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b||!S.cur)return;e.preventDefault();const r=b.dataset.r;
+  if(r==='goto')gotoUI();else if(r==='toc')tocUI();else if(r==='mark')markUI();else if(r==='find')findUI()});
+ document.addEventListener('keydown',e=>{if($q('#view').hidden||!P.hidden||/input|textarea/i.test((e.target.tagName||'')))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();findUI()}else if(e.key==='g'&&!e.ctrlKey){gotoUI()}else if(e.key==='b'&&!e.ctrlKey){markUI()}});
+})();
+</script><!--/JKREAD-->
+<script>/* 12-14 지킴이님(“앱을 열면 위에 인터넷 줄이 두 줄·한 줄 나와 — 안 나오게”): 손가락 기기의 인터넷 창(크롬)에서 열면 처음 누를 때 전체 화면 — 주소 줄·탭 줄이 사라짐. 앱 안(WebView)·노트북은 그대로 */
+(()=>{try{if(!matchMedia('(pointer:coarse)').matches)return;if(matchMedia('(display-mode: standalone)').matches||/; wv\)/.test(navigator.userAgent))return;
+ const fs=()=>{try{if(typeof S!=="undefined"&&S.full===false)return;if(document.fullscreenElement||document.webkitFullscreenElement)return;const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;f&&Promise.resolve(f.call(d,{navigationUI:'hide'})).catch(()=>{})}catch(e){}};
+ addEventListener('pointerup',fs,true);addEventListener('touchend',fs,true)}catch(e){}})();</script><!--/JKAUTOFS-->
 </body></html>
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
