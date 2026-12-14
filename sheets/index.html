@@ -219,7 +219,8 @@ const S={items:[],docs:new Map(),tab:'all',q:'',cur:null,page:1,two:false,zoom:1
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('jkv.'+k)||'null');localStorage.setItem('jkv.'+k,JSON.stringify(v))}catch(e){return null}};
 Object.assign(S,LS('opt')||{});
 /* 12-14 지킴이님(“설명서를 악보 보기로 책 보듯이, 두 쪽씩”): ?book=1(설명서 보기 바로 가기)로 처음 열면 두 쪽·책 전체 넘김·여백 그대로. 그 뒤 바꾼 것은 기억 */
-try{if(new URLSearchParams(location.search).get('book')==='1'&&!LS('opt')){S.two=true;S.songOnly=false;S.crop=false}}catch(e){}
+function jkIsBook(){try{return !!window.JKBOOK||new URLSearchParams(location.search).get('book')==='1'}catch(e){return !!window.JKBOOK}}
+try{if(jkIsBook()&&!LS('opt')){S.two=true;S.songOnly=false;S.crop=false}}catch(e){}
 let FAV=new Set(LS('fav')||[]),REC=LS('rec')||[],LAST=LS('last')||{};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -260,7 +261,7 @@ async function addPdf(f){
   let outl=[];try{outl=await doc.getOutline()||[]}catch(e){}
   const flat=[];const walk=(L,dep)=>L.forEach(o=>{flat.push({o,dep});if(o.items&&o.items.length)walk(o.items,dep+1)});walk(outl,0);
   const marks=[];for(const {o} of flat){try{let d=o.dest;if(typeof d==='string')d=await doc.getDestination(d);if(!d)continue;const p=(await doc.getPageIndex(d[0]))+1;const t=(o.title||'').trim();if(t&&!/^(차례|목차|가나다( 차례)?|표지|[ㄱ-ㅎ]|A-Z|0-9|ABC)$/.test(t)&&!/(차례|목차)|악보집/.test(t))marks.push({t,p})}catch(e){}}
-  if(/설명서/.test(f.name)&&new URLSearchParams(location.search).get('book')!=='1')marks.length=0; /* 설명서 차례가 악보 목록에 섞이지 않게 */marks.sort((a,b)=>a.p-b.p);const uniq=[];marks.forEach(m=>{if(!uniq.length||uniq[uniq.length-1].p!==m.p)uniq.push(m)});
+  if(/설명서/.test(f.name)&&!jkIsBook())marks.length=0; /* 설명서 차례가 악보 목록에 섞이지 않게 */marks.sort((a,b)=>a.p-b.p);const uniq=[];marks.forEach(m=>{if(!uniq.length||uniq[uniq.length-1].p!==m.p)uniq.push(m)});
   if(uniq.length>=2){uniq.forEach((m,i)=>S.items.push({id:key+'#'+m.p,title:m.t,kind:'pdf',doc:key,start:m.p,end:(uniq[i+1]?uniq[i+1].p-1:doc.numPages),src:f.name}));
     S.items.push({id:key,title:cleanName(f.name),kind:'pdf',doc:key,book:true,start:1,end:doc.numPages,src:f.name});return uniq.length}
   S.items.push({id:key,title:cleanName(f.name),kind:'pdf',doc:key,book:doc.numPages>12,start:1,end:doc.numPages,src:f.name});return 1;
@@ -443,7 +444,8 @@ const MANUAL_NAME='지킴이 프로그램 설명서.pdf';
 function manualUrls(){const u=[],n=encodeURIComponent('★ '+MANUAL_NAME);try{u.push(new URL(n,location.href).href)}catch(e){}
   SRC_ROOTS.forEach(r=>u.push(r+n));u.push('file:///C:/Users/lifej/'+['★ 지킴이·기타 시종 큰 백업','★ 지킴이 프로그램 설명서',MANUAL_NAME].map(encodeURIComponent).join('/'));return u}
 async function openManual(){let x=S.items.find(y=>y.book&&/설명서/.test(y.src||''));
-  if(!x){toast('설명서를 여는 중…');let f=null;for(const u of manualUrls()){const bl=await xhrBlob(u);if(bl){f=new File([bl],MANUAL_NAME,{type:'application/pdf'});break}}
+  if(!x){toast('설명서를 여는 중…');let f=null;if(window.JKMAN_B64){try{const b=atob(window.JKMAN_B64),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);f=new File([a],MANUAL_NAME,{type:'application/pdf'})}catch(e){console.warn(e)}} /* 설명서가 든 한 파일판(휴대폰·태블릿) */
+    if(!f)for(const u of manualUrls()){const bl=await xhrBlob(u);if(bl){f=new File([bl],MANUAL_NAME,{type:'application/pdf'});break}}
     if(!f)f=await manualSaved(); /* 휴대폰·태블릿: 한 번 고른 설명서를 따로 기억(악보 목록과 섞지 않음) */
     if(!f){f=await manualPick();if(!f)return}
     await addFiles([f],false);x=S.items.find(y=>y.book&&y.src===MANUAL_NAME)}
@@ -454,7 +456,7 @@ async function manualKeep(f){try{const db=await mdb();const tx=db.transaction('f
 function manualPick(){return new Promise(ok=>{toast('「지킴이 프로그램 설명서.pdf」를 한 번만 골라 주세요 (다운로드 › 지킴이 설명서). 다음부터는 바로 열려요');
   const i=document.createElement('input');i.type='file';i.accept='application/pdf,.pdf';i.onchange=async()=>{const g=i.files&&i.files[0];if(!g)return ok(null);const f=new File([g],MANUAL_NAME,{type:'application/pdf'});await manualKeep(f);ok(f)};setTimeout(()=>i.click(),400)})}
 document.addEventListener('click',e=>{if(e.target.closest('[data-manual]')){e.preventDefault();openManual()}});
-window.addEventListener('load',()=>{try{if(new URLSearchParams(location.search).get('manual')==='1')setTimeout(openManual,2500)}catch(e){}}); /* ?manual=1 = 열자마자 설명서 */
+window.addEventListener('load',()=>{try{if(window.JKMAN_B64||new URLSearchParams(location.search).get('manual')==='1')setTimeout(openManual,1500)}catch(e){}}); /* ?manual=1 = 열자마자 설명서 */
 /* 11-20 지킴이님: C(복사본)·D:의 악보를 ‘전체·사람(가수)별·즐겨찾기·첫 글자별’로 나눠 가져오기 — 목록은 copy-to-c.ps1이 만든 악보목록.js */
 const SRC_ROOTS=['file:///C:/Users/lifej/OneDrive/'+encodeURIComponent('바탕 화면')+'/'+encodeURIComponent('★ 2 기타 시종 모음')+'/'+encodeURIComponent('★ 지킴이 악보집')+'/','file:///C:/'+encodeURIComponent('★ 지킴이 악보집')+'/','file:///D:/'+encodeURIComponent('★ 지킴이 악보집')+'/'];
 let IMP=null;
@@ -480,7 +482,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-imp]');if(
   try{let L=await idbAll();if(qf)L=L.filter(v=>v.name!==qf.name);if(qf&&!L.length){await addFiles([qf],false);bookOpen(qf);return}if(L.length){$('#list').innerHTML='<div class="busy">지난번 악보를 여는 중…</div>';
   const files=L.map(v=>{const f=new File([v.blob],v.name,{type:v.type});if(v.dir)try{Object.defineProperty(f,'webkitRelativePath',{value:v.dir})}catch(e){}return f});await addFiles(files,false)}if(qf){await addFiles([qf],false);bookOpen(qf)}}catch(e){console.warn(e);render()}})();
 /* 12-14 설명서 보기(?book=1): 목록 대신 책을 바로 펼침 — 지난번 읽던 쪽부터 */
-function bookOpen(f){try{if(new URLSearchParams(location.search).get('book')!=='1')return;const x=S.items.find(y=>y.book&&y.src===f.name);if(x)openItem(x.id)}catch(e){console.warn(e)}}
+function bookOpen(f){try{if(!jkIsBook())return;const x=S.items.find(y=>y.book&&y.src===f.name);if(x)openItem(x.id)}catch(e){console.warn(e)}}
 /* 11-19 창 단추: − = 전체 화면을 풀고 작은 창 · ❐ = 전체 화면 ↔ 창 · ✕ = 끄기 */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-win]');if(!b)return;e.preventDefault();const a=b.dataset.win,fs=!!(document.fullscreenElement||document.webkitFullscreenElement);
   if(a==='close'){try{window.close()}catch(_){}return}
