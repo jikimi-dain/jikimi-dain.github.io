@@ -261,10 +261,10 @@ async function addPdf(f){
   let outl=[];try{outl=await doc.getOutline()||[]}catch(e){}
   const flat=[];const walk=(L,dep)=>L.forEach(o=>{flat.push({o,dep});if(o.items&&o.items.length)walk(o.items,dep+1)});walk(outl,0);
   const marks=[];for(const {o} of flat){try{let d=o.dest;if(typeof d==='string')d=await doc.getDestination(d);if(!d)continue;const p=(await doc.getPageIndex(d[0]))+1;const t=(o.title||'').trim();if(t&&!/^(차례|목차|가나다( 차례)?|표지|[ㄱ-ㅎ]|A-Z|0-9|ABC)$/.test(t)&&!/(차례|목차)|악보집/.test(t))marks.push({t,p})}catch(e){}}
-  if(/설명서/.test(f.name)&&!jkIsBook())marks.length=0; /* 설명서 차례가 악보 목록에 섞이지 않게 */marks.sort((a,b)=>a.p-b.p);const uniq=[];marks.forEach(m=>{if(!uniq.length||uniq[uniq.length-1].p!==m.p)uniq.push(m)});
+  if((/설명서/.test(f.name)&&!jkIsBook())||/^📕/.test(f.name))marks.length=0; /* 설명서 차례가 악보 목록에 섞이지 않게 */marks.sort((a,b)=>a.p-b.p);const uniq=[];marks.forEach(m=>{if(!uniq.length||uniq[uniq.length-1].p!==m.p)uniq.push(m)});
   if(uniq.length>=2){uniq.forEach((m,i)=>S.items.push({id:key+'#'+m.p,title:m.t,kind:'pdf',doc:key,start:m.p,end:(uniq[i+1]?uniq[i+1].p-1:doc.numPages),src:f.name}));
     S.items.push({id:key,title:cleanName(f.name),kind:'pdf',doc:key,book:true,start:1,end:doc.numPages,src:f.name});return uniq.length}
-  S.items.push({id:key,title:cleanName(f.name),kind:'pdf',doc:key,book:doc.numPages>12,start:1,end:doc.numPages,src:f.name});return 1;
+  S.items.push({id:key,title:cleanName(f.name),kind:'pdf',doc:key,book:doc.numPages>12||/^📕/.test(f.name),start:1,end:doc.numPages,src:f.name});return 1;
 }
 /* 고른 파일을 이 기기에 기억 → 다음에 열면 바로 */
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('jkviewer',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
@@ -699,5 +699,78 @@ html:has(#jkFab) .jk-sbtop{display:none!important}
 (()=>{try{if(!matchMedia('(pointer:coarse)').matches)return;if(matchMedia('(display-mode: standalone)').matches||/; wv\)/.test(navigator.userAgent))return;
  const fs=()=>{try{if(typeof S!=="undefined"&&S.full===false)return;if(document.fullscreenElement||document.webkitFullscreenElement)return;const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;f&&Promise.resolve(f.call(d,{navigationUI:'hide'})).catch(()=>{})}catch(e){}};
  addEventListener('pointerup',fs,true);addEventListener('touchend',fs,true)}catch(e){}})();</script><!--/JKAUTOFS-->
+<style>/* JKDEL·JKMKBOOK */#list .it .jkdel{flex:0 0 auto;min-width:46px;height:46px;margin-left:6px;border-radius:10px;border:1px solid #3a4152;background:transparent;color:#cbd5e1;font-size:19px;opacity:.8;cursor:pointer}
+#list .it .jkdel.ask,.jkundo.ask{background:#7f1d1d!important;border-color:#fca5a5!important;color:#fff!important;opacity:1;font-size:14px;min-width:86px}
+#list .jkundo{margin:16px 0 30px;width:100%}
+#tabs .jkmk{background:linear-gradient(90deg,#3b2a12,#5a3f17 50%,#3b2a12);border:1.5px solid #e8b84a;color:#ffe9b0;font-weight:800}</style>
+<script>/* JKDEL·JKMKBOOK 12-14 지킴이님(“노래도 필요 없는 건 버릴 수 있게 삭제 버튼 · 지킴이 앱 전체 설명서는 따로 · PDF·텍스트 파일을 넣어 책을 만드는 단추 · 책도 지울 수 있게”)
+   · 줄마다 🗑: 한 번 누르면 「지울까요?」, 한 번 더 누르면 지움. 노래 = 목록에서 뺌(맨 아래 「지운 것 되살리기」), 책 = 이 앱에서 지움(기기의 원래 파일은 그대로 — 다시 넣을 수 있음)
+   · 설명서는 노래 목록(전체·가수별 …)에 안 섞이고 📖 책 칸과 📘 단추에만
+   · 📕 책 만들기: PDF·글(txt)·사진을 골라 책 한 권으로(글·사진은 이 기기 안에서 PDF로 바꿈, 인터넷 안 씀) */
+(function(){
+const K='jkHide';let H;try{H=new Set(JSON.parse(localStorage.getItem(K)||'[]'))}catch(e){H=new Set()}
+const key=x=>(x.src||'')+'|'+x.title,save=()=>{try{localStorage.setItem(K,JSON.stringify([...H]))}catch(e){}};
+const isMan=x=>!!x&&x.src===MANUAL_NAME;
+const v0=visible;visible=function(){return v0.apply(this,arguments).filter(x=>(S.tab==='book'||!isMan(x))&&!H.has(key(x)))};
+const r0=render;render=function(){const r=r0.apply(this,arguments);try{
+  const c=$('#cnt');if(c&&S.items.length){const songs=S.items.filter(x=>!x.book&&!H.has(key(x))).length,books=S.items.filter(x=>x.book&&!H.has(key(x))).length;c.textContent=`노래 ${songs}곡 · 책 ${books}권`}
+  document.querySelectorAll('#list .it').forEach(it=>{if(it.querySelector('.jkdel'))return;const o=it.querySelector('[data-open]');if(!o)return;const b=document.createElement('button');b.className='jkdel';b.dataset.del=o.dataset.open;b.title='지우기';b.setAttribute('aria-label','지우기');b.textContent='🗑';it.appendChild(b)});
+  const el=$('#list');if(el&&H.size&&!el.querySelector('.jkundo')){const u=document.createElement('button');u.className='btn jkundo';u.textContent=`↩ 지운 노래 되살리기 (${H.size}곡)`;el.appendChild(u)}
+  const tb=$('#tabs');if(tb&&!tb.querySelector('.jkmk')){const m=document.createElement('button');m.className='btn jkmk';m.title='PDF·글(txt)·사진을 골라 책 한 권으로';m.textContent='📕 책 만들기';tb.appendChild(m)}
+}catch(e){console.warn(e)}return r};
+let armed=null,armT=0;
+function arm(b,txt){if(armed&&armed!==b){armed.classList.remove('ask');armed.textContent=armed._t}armed=b;b._t=b._t||b.textContent;b.classList.add('ask');b.textContent=txt;clearTimeout(armT);armT=setTimeout(()=>{if(armed){armed.classList.remove('ask');armed.textContent=armed._t;armed=null}},4000)}
+async function delBook(x){S.items=S.items.filter(y=>!(y.src&&y.src===x.src)&&y.id!==x.id);
+  try{const db=await idb();const all=await idbAll();const tx=db.transaction('files','readwrite'),st=tx.objectStore('files');all.forEach(v=>{if(v.name===x.src||(x.files&&x.files.some(f=>f.name===v.name)))st.delete(v.name+':'+v.blob.size)});await new Promise(r=>tx.oncomplete=r)}catch(e){console.warn(e)}
+  if(isMan(x))try{const db=await mdb();const tx=db.transaction('f','readwrite');tx.objectStore('f').delete('book')}catch(e){}}
+document.addEventListener('click',async e=>{
+  const d=e.target.closest('.jkdel');
+  if(d){e.preventDefault();e.stopPropagation();if(armed!==d){arm(d,'지울까요?');return}
+    armed=null;const x=S.items.find(y=>y.id===d.dataset.del);if(!x)return;
+    if(x.book){await delBook(x);render();toast(`「${x.title}」 책을 지웠어요 (기기의 원래 파일은 그대로)`)}
+    else{H.add(key(x));save();render();toast(`「${x.title}」 지웠어요 (맨 아래에서 되살릴 수 있어요)`)}return}
+  const u=e.target.closest('.jkundo');
+  if(u){e.preventDefault();e.stopPropagation();if(armed!==u){arm(u,`↩ 한 번 더 누르면 ${H.size}곡 모두 되살려요`);return}armed=null;H.clear();save();render();toast('되살렸어요');return}
+  if(e.target.closest('.jkmk')){e.preventDefault();e.stopPropagation();pickBook()}
+},true);
+/* ── 📕 책 만들기 ── */
+function pickBook(){const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='application/pdf,.pdf,text/plain,.txt,.md,image/*';
+  i.onchange=()=>{if(i.files&&i.files.length)mkBooks([...i.files])};toast('책으로 만들 PDF·글(txt)·사진을 고르세요 (여러 개도 돼요)');setTimeout(()=>i.click(),300)}
+const nm=n=>n.replace(/\.[^.]+$/,'').replace(/^📕\s*/,'').trim()||'새 책';
+async function mkBooks(files){const out=[],imgs=files.filter(f=>IMGRX.test(f.name)||/^image\//.test(f.type));
+  $('#list').innerHTML='<div class="busy">책을 만드는 중…</div>';
+  for(const f of files){try{
+    if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')out.push(new File([f],'📕 '+nm(f.name)+'.pdf',{type:'application/pdf'}));
+    else if(/\.(txt|md)$/i.test(f.name)||/^text\//.test(f.type)){const t=await readTxt(f);out.push(new File([pdfOf(await txtPages(nm(f.name),t))],'📕 '+nm(f.name)+'.pdf',{type:'application/pdf'}))}
+  }catch(e){console.warn(e);toast(`‘${f.name}’을 책으로 만들지 못했어요`)}}
+  if(imgs.length){imgs.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));const pg=[];for(const f of imgs){try{pg.push(await imgPage(f))}catch(e){console.warn(e)}}
+    if(pg.length){const t='사진 책 '+new Date().toLocaleDateString('ko').replace(/\s/g,'')+' '+new Date().toTimeString().slice(0,5).replace(':','');out.push(new File([pdfOf(pg)],'📕 '+t+'.pdf',{type:'application/pdf'}))}}
+  if(!out.length){render();toast('책으로 만들 파일이 없어요 (PDF·txt·사진)');return}
+  await addFiles(out);S.tab='book';render();toast(`📕 책 ${out.length}권을 만들었어요 — 📖 책 칸에 있어요`)}
+async function readTxt(f){const b=new Uint8Array(await f.arrayBuffer());try{return new TextDecoder('utf-8',{fatal:true}).decode(b).replace(/^\uFEFF/,'')}catch(e){try{return new TextDecoder('euc-kr').decode(b)}catch(e2){return new TextDecoder().decode(b)}}}
+const jpg=(cv,pw,ph)=>new Promise((ok,no)=>cv.toBlob(async b=>{if(!b)return no(new Error('jpg'));ok({jpg:new Uint8Array(await b.arrayBuffer()),w:cv.width,h:cv.height,pw,ph})},'image/jpeg',.86));
+async function txtPages(title,text){const W=1240,H=1754,M=120,FS=40,LH=66,out=[];let cv,cx,y;
+  const nw=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,W,H);cx.textBaseline='top';y=M};
+  const wrap=(s,w)=>{const L=[];let cur='';for(const ch of s){if(cx.measureText(cur+ch).width>w&&cur){const k=cur.lastIndexOf(' ');if(k>cur.length*.6){L.push(cur.slice(0,k));cur=cur.slice(k+1)+ch}else{L.push(cur);cur=ch}}else cur+=ch}L.push(cur);return L};
+  const fin=async()=>{cx.font='28px sans-serif';cx.fillStyle='#888';cx.textAlign='center';cx.fillText(String(out.length+1),W/2,H-90);cx.textAlign='left';out.push(await jpg(cv,595,842))};
+  nw();cx.font='bold 64px sans-serif';cx.fillStyle='#1f3b6b';for(const l of wrap(title,W-2*M)){cx.fillText(l,M,y);y+=90}y+=50;
+  for(const para of text.replace(/\r/g,'').split('\n')){cx.font=FS+'px sans-serif';const ls=para.trim()?wrap(para,W-2*M):[''];
+    for(const l of ls){if(y+LH>H-140){await fin();nw();cx.font=FS+'px sans-serif'}cx.fillStyle='#111';cx.fillText(l,M,y);y+=LH}}
+  await fin();return out}
+async function imgPage(f){const bm=await createImageBitmap(f);const sc=Math.min(1,1600/Math.max(bm.width,bm.height));const cv=document.createElement('canvas');cv.width=Math.round(bm.width*sc);cv.height=Math.round(bm.height*sc);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(bm,0,0,cv.width,cv.height);return jpg(cv,595,Math.round(595*cv.height/cv.width))}
+function pdfOf(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  push('%PDF-1.4\n');const n=pages.length,kids=[];for(let i=0;i<n;i++)kids.push((3+i*3)+' 0 R');
+  const obj=(id,body)=>{offs[id]=len;push(id+' 0 obj\n'+body+'\nendobj\n')};
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${n} >>`);
+  pages.forEach((p,i)=>{const pid=3+i*3,cid=pid+1,iid=pid+2,c=`q ${p.pw} 0 0 ${p.ph} 0 0 cm /Im0 Do Q`;
+    obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${p.pw} ${p.ph}] /Resources << /XObject << /Im0 ${iid} 0 R >> >> /Contents ${cid} 0 R >>`);
+    obj(cid,`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+    offs[iid]=len;push(`${iid} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`);push(p.jpg);push('\nendstream\nendobj\n')});
+  const total=3+n*3,xo=len;let x=`xref\n0 ${total}\n0000000000 65535 f \n`;for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  push(x+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF\n`);return new Blob(parts,{type:'application/pdf'})}
+window.JKMK={pdfOf,txtPages,mkBooks};
+try{render()}catch(e){}
+})();
+</script><!--/JKDEL-->
 </body></html>
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
