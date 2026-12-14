@@ -775,5 +775,12 @@ let oneArm=0;window.JKDEL={one:async x=>{const now=Date.now();if(now-oneArm>4000
 try{render()}catch(e){}
 })();
 </script><!--/JKDEL-->
+<style>/* JKYEL 12-14 지킴이님: “노란 바탕은 지금 누르고 있는 것(작동 중인 것)만 — 바로 열기·가져오기가 같이 노래서 뭐가 눌린 건지 모르겠어”
+   → 그냥 누르는 단추(.pri)는 어두운 바탕 + 금색 테두리, 지금 고른 분류·옵션(.on)만 꽉 찬 노랑 */
+.btn.pri,#side .sb.pri{background:linear-gradient(90deg,#3a3020,#262016 50%,#3a3020)!important;border:1.5px solid #b8913f!important;color:#ffe3a3!important}
+.btn.on,#side .sb.on,#sideOpts .seg button.on,#tabs [data-tab].on{background:linear-gradient(90deg,#ffd76a,#f0c04a 50%,#ffd76a)!important;border-color:#fff3c4!important;color:#2a1a00!important}
+.btn.on .tc,#tabs [data-tab].on .tc{background:#2a1a00!important;color:#ffd76a!important}
+#tabs .jkmk{background:linear-gradient(90deg,#3a3020,#262016 50%,#3a3020)!important;color:#ffe3a3!important}
+</style><!--/JKYEL-->
 </body></html>
 <script>/* 한 번 열면 인터넷 없이: 서비스 워커가 이 판을 기기에 저장 */if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;/* 11-20: 새 판을 다 받으면 저절로 새로 열림(아이패드에서 옛 판만 열리던 것) */navigator.serviceWorker.addEventListener('controllerchange',function(){if(had)location.reload()});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(e){console.warn('sw',e)})}</script>
