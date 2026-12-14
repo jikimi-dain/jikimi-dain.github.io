@@ -270,7 +270,8 @@ async function addPdf(f){
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('jkviewer',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function idbPut(files){const db=await idb();const old=await idbAll().catch(()=>[]),names=new Set(files.map(f=>f.name));const tx=db.transaction('files','readwrite'),st=tx.objectStore('files');old.forEach(v=>{if(names.has(v.name))st.delete(v.name+':'+v.blob.size)});for(const f of files)st.put({name:f.name,type:f.type,dir:f.webkitRelativePath||'',blob:f},f.name+':'+f.size);await new Promise(r=>tx.oncomplete=r)}
 async function idbAll(){const db=await idb();return new Promise(ok=>{const out=[],r=db.transaction('files').objectStore('files').openCursor();r.onsuccess=()=>{const c=r.result;if(!c)return ok(out);out.push(c.value);c.continue()};r.onerror=()=>ok(out)})}
-async function idbClear(){const db=await idb();const tx=db.transaction('files','readwrite');tx.objectStore('files').clear();await new Promise(r=>tx.oncomplete=r)}
+async function idbClear(){/* 12-14 지킴이님: 어느 기기든 악보가 한꺼번에 지워지는 일은 없게 — 모두 지우기는 막음(한 곡·한 책씩만) */console.warn('idbClear 막음');return}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){} /* 기기가 빈자리가 모자랄 때 기억한 악보를 저절로 비우지 않게 */
 /* ===== 목록 ===== */
 /* 11-20 지킴이님(“기존에 깔려 있던 것과 새로 가져온 것이 겹치면 안 돼”): 같은 노래(제목이 같음)가 여러 파일에서 들어오면 하나만 — 악보집 전체에 든 것을 먼저, 없으면 쪽이 많은 것 */
 function dedupeSongs(L){const m=new Map();for(const x of L){if(x.book){m.set('book:'+x.id,x);continue}const k=normT(x.title)||x.id;const o=m.get(k);if(!o){m.set(k,x);continue}const big=y=>/악보집 전체/.test(y.src||y.doc||'')?1:0;if(big(x)>big(o)||(big(x)===big(o)&&(x.end-x.start)>(o.end-o.start)))m.set(k,x)}return [...m.values()]}
