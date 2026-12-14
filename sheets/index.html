@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="악보 보기"><link rel="apple-touch-icon-precomposed" href="icon-512.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="theme-color" content="#1f3b63">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>지킴이 악보 책 보기</title>
+<title>지킴이 악보·책 보기</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* 지킴이 악보 보기 — 목록(왼쪽 위 검색·가나다) ↔ 보기(악보가 화면 가득, 위·아래 얇은 단추 줄) */
@@ -182,7 +182,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </head><body>
 <div id="home">
   <div class="top wrap">
-    <div class="brand"><span data-jkbrand data-h="40px" style="display:inline-flex;vertical-align:middle;margin-right:8px"></span><script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><h1>🎼 지킴이 악보 책 보기</h1><span class="n" id="cnt"></span><span class="winc"><button data-win="min" title="작게(창 모드)">−</button><button data-win="max" title="전체 화면 / 창">❐</button><button data-win="close" class="x" title="끄기">✕</button></span></div>
+    <div class="brand"><span data-jkbrand data-h="40px" style="display:inline-flex;vertical-align:middle;margin-right:8px"></span><script src="file:///C:/Users/lifej/JIKIMiApps/_shared/jk-brand.js"></script><h1>🎼 <span style="color:#f1e6c8">지킴이</span> <span style="color:#e8b84a">악보</span><span style="color:#ff6b6b;font-weight:900">·</span><span style="color:#6cc3ff">책</span> <span style="color:#f1e6c8">보기</span></h1><span class="n" id="cnt"></span><span class="winc"><button data-win="min" title="작게(창 모드)">−</button><button data-win="max" title="전체 화면 / 창">❐</button><button data-win="close" class="x" title="끄기">✕</button></span></div>
     <div class="row"><input id="q" type="search" placeholder="노래 제목 찾기 (예: 눈의 꽃, ㄴㅇㄲ)" autocomplete="off" aria-label="노래 제목 찾기">
       <button class="btn" id="lyrBtn" title="아는 가사 한 줄·한두 단어로 노래 찾기(인터넷)">🎤 가사로 찾기</button><button class="btn pri" data-imp="open">📥 가져오기</button><label class="btn" style="position:relative">📂 열기<input id="pick2" type="file" multiple accept="application/pdf,image/*,.pdf" style="position:absolute;inset:0;opacity:0"></label></div>
     <div class="row"><div class="jkws" style="flex:1"><input class="jkws-q" type="search" placeholder="🌐 인터넷에서 찾을 말 (가사·노래·코드…)" aria-label="인터넷 검색"><button type="button" data-jkws="photo"><i class="jkws-ic">📷</i>사진으로</button><button type="button" data-jkws="album"><i class="jkws-ic">🖼</i>앨범에서</button><button data-jkws="claude"><i class="jkws-ic">🤖</i>클로드</button><button data-jkws="gemini"><i class="jkws-ic">✨</i>제미나이</button><button data-jkws="naver"><i class="jkws-ic t">N</i>네이버</button><button data-jkws="google"><i class="jkws-ic t">G</i>구글</button><span class="jkws-tip"></span></div></div>
